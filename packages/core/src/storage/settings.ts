@@ -1,0 +1,61 @@
+import defaultPlace from "../weather/default-place.json" with { type: "json" };
+import { z } from "../zod.ts";
+import type { SingleRecord } from "./store.ts";
+
+// Keys and stored values are permanent. To change what a setting accepts, add a
+// migration to it.
+const setting = <Data>(
+  name: string,
+  data: z.ZodType<Data>,
+  fallback: Data,
+): SingleRecord<Data> => ({
+  key: `settings/${name}`,
+  data,
+  fallback,
+  migrations: [],
+});
+
+const widget = (name: string): SingleRecord<boolean> =>
+  setting(`widgets/${name}`, z.boolean(), true);
+
+export const localeSchema = z.enum(["en", "ru"]);
+export type Locale = z.infer<typeof localeSchema>;
+
+// The length limits keep every record far below the 8 KB that browser sync
+// allows for one.
+export const settings = {
+  language: setting("language", localeSchema, "en"),
+  backgroundSource: setting(
+    "background-source",
+    z.enum(["feed", "own-photos", "openverse"]),
+    "feed",
+  ),
+  openverseTags: setting("openverse-tags", z.string().max(200), ""),
+  name: setting("name", z.string().max(40), ""),
+  weatherPlace: setting(
+    "weather-place",
+    z.object({
+      id: z.int(),
+      latitude: z.number(),
+      longitude: z.number(),
+      name: z.object({ en: z.string(), ru: z.string() }),
+    }),
+    defaultPlace,
+  ),
+};
+
+export const widgetVisibility = {
+  time: widget("time"),
+  date: widget("date"),
+  greeting: widget("greeting"),
+  quote: widget("quote"),
+  weather: widget("weather"),
+  audio: widget("audio"),
+  todolist: widget("todolist"),
+};
+
+/** Everything the settings store reads and writes. */
+export const settingRecords: readonly SingleRecord<unknown>[] = [
+  ...Object.values(settings),
+  ...Object.values(widgetVisibility),
+];
