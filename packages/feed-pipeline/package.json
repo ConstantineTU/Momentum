@@ -1,0 +1,14 @@
+{
+  "name": "@momentum/feed-pipeline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@momentum/core": "*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}

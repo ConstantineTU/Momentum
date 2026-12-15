@@ -7,9 +7,13 @@
     "apps/*"
   ],
   "scripts": {
-    "lint": "eslint . --max-warnings=0",
+    "dev": "npm run dev --workspace @momentum/extension",
+    "dev:firefox": "npm run dev:firefox --workspace @momentum/extension",
+    "dev:web": "npm run dev --workspace @momentum/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint . --max-warnings=0 && prettier . --check",
     "format": "prettier . --write",
-    "format:check": "prettier . --check",
     "test": "vitest run"
   },
   "devDependencies": {

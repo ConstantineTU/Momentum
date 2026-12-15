@@ -12,6 +12,9 @@
     "skipLibCheck": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true
+    "noImplicitOverride": true,
+    // Node runs the core and the feed pipeline without a build and can only
+    // strip types, so syntax that needs compiling (enum, namespace) is out.
+    "erasableSyntaxOnly": true
   }
 }
