@@ -103,5 +103,8 @@ dist
 # TernJS port file
 .tern-port
 
-# ProjectName
-momentum
+# Rewrite build and test outputs
+.output/
+.wxt/
+playwright-report/
+test-results/
