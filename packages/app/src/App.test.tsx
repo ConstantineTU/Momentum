@@ -28,7 +28,7 @@ const openApp = async (options: {
   await store.load();
   render(
     <App
-      shell={{ linkTarget: "_self", bottomInset: "0px", ...options.shell }}
+      shell={{ linkTarget: "_self", ...options.shell }}
       settings={store}
       widgets={options.widgets ?? widgets}
     />,

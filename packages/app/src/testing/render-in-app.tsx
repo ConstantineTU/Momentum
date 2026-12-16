@@ -21,11 +21,10 @@ export async function renderInApp(
   if (options.stored) await storage.sync.write(options.stored);
   const settings = createSettings(storage);
   await settings.load();
-  const shell = { linkTarget: "_self", bottomInset: "0px" } as const;
 
   render(
     <PlatformProvider
-      shell={{ ...shell, ...options.shell }}
+      shell={{ linkTarget: "_self", ...options.shell }}
       settings={settings}
     >
       <LocaleProvider>

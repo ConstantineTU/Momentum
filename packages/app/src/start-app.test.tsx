@@ -16,7 +16,7 @@ test("a storage that cannot be read still gives a working page", async () => {
         sync: { ...sync, read: () => Promise.reject(failure) },
         local,
       },
-      shell: { linkTarget: "_self", bottomInset: "0px" },
+      shell: { linkTarget: "_self" },
     }),
   );
 
