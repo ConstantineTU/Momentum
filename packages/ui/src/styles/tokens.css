@@ -1,0 +1,46 @@
+/* Raw design values: the only file with literal colors, radii and shadows.
+   There is one theme, dark glass over a photo. Colors are written as rgb() so
+   that contrast.test.ts can read them. */
+:root {
+  /* Page color while the photo loads */
+  --background: rgb(16 21 29);
+
+  /* Text and icons */
+  --foreground: rgb(255 255 255);
+  --muted-foreground: rgb(205 213 224);
+  --destructive: rgb(255 186 186);
+
+  /* Surfaces on the photo: scrim backs the text of widgets, popover is for
+     panels and everything that floats, overlay dims the page under a panel */
+  --scrim: rgb(13 18 26 / 72%);
+  --popover: rgb(18 24 34 / 84%);
+  --overlay: rgb(0 0 0 / 40%);
+
+  /* Fills on a surface: muted is recessed, for fields and tab lists; accent
+     marks the hovered or selected item */
+  --muted: rgb(0 0 0 / 28%);
+  --accent: rgb(255 255 255 / 14%);
+
+  /* Lines: border is decorative; input outlines controls and fills the empty
+     part of switches and sliders */
+  --border: rgb(255 255 255 / 14%);
+  --input: rgb(255 255 255 / 40%);
+
+  /* The one bright color: main actions, switches that are on, progress */
+  --primary: rgb(244 202 132);
+  --primary-foreground: rgb(13 18 26);
+
+  /* Focus ring: a light line between two dark ones, so that it shows on any
+     background */
+  --ring: rgb(255 255 255);
+  --ring-halo: rgb(13 18 26);
+
+  --corner-sm: 0.5rem;
+  --corner-md: 0.75rem;
+  --corner-lg: 1rem;
+  --corner-xl: 1.5rem;
+
+  --elevation: 0 1rem 2.5rem rgb(0 0 0 / 40%);
+  --glass-blur: 1rem;
+  --typeface: "Inter Variable", system-ui, sans-serif;
+}

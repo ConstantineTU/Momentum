@@ -1,0 +1,134 @@
+import { settings, widgetVisibility } from "@momentum/core";
+import { createMemoryStorage } from "@momentum/core/testing";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { useEffect } from "react";
+import { afterEach, expect, test, vi } from "vitest";
+import { App } from "./App.tsx";
+import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
+import { createSettings } from "./stores/settings.ts";
+import { type WidgetDefinition, widgets } from "./widgets/registry.ts";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const openApp = async (options: {
+  browserLanguage?: string;
+  stored?: Record<string, unknown>;
+  widgets?: readonly WidgetDefinition[];
+  shell?: Partial<ShellCapabilities>;
+}) => {
+  vi.spyOn(navigator, "language", "get").mockReturnValue(
+    options.browserLanguage ?? "en-US",
+  );
+  const storage = createMemoryStorage();
+  await storage.sync.write(options.stored ?? {});
+  const store = createSettings(storage);
+  await store.load();
+  render(
+    <App
+      shell={{ linkTarget: "_self", ...options.shell }}
+      settings={store}
+      widgets={options.widgets ?? widgets}
+    />,
+  );
+  return { storage, store };
+};
+
+/** The name of everything that can be pressed or followed. */
+const visibleStrings = () =>
+  [...screen.getAllByRole("button"), ...screen.getAllByRole("link")].map(
+    (element) => element.getAttribute("aria-label") ?? element.textContent,
+  );
+
+test.each([
+  { browserLanguage: "ru-RU", locale: "ru", settingsButton: "Настройки" },
+  { browserLanguage: "de-DE", locale: "en", settingsButton: "Settings" },
+])(
+  "a first run in a $browserLanguage browser is in $locale and stores nothing",
+  async ({ browserLanguage, locale, settingsButton }) => {
+    const { storage } = await openApp({ browserLanguage });
+
+    screen.getByRole("button", { name: settingsButton });
+    expect(document.documentElement.lang).toBe(locale);
+    expect(await storage.sync.list("")).toEqual({});
+  },
+);
+
+test("the chosen language wins over the language of the browser", async () => {
+  await openApp({
+    browserLanguage: "ru-RU",
+    stored: { [settings.language.key]: { schema: 1, data: "en" } },
+  });
+
+  screen.getByRole("button", { name: "Settings" });
+  expect(document.documentElement.lang).toBe("en");
+});
+
+test("a new language changes every string and leaves the focused field alone", async () => {
+  const { store } = await openApp({
+    widgets: [
+      ...widgets,
+      { id: "greeting", place: "center", component: () => <input /> },
+    ],
+  });
+  const field = screen.getByRole("textbox");
+  field.focus();
+  const before = visibleStrings();
+
+  await act(() => store.save(settings.language, "ru"));
+
+  const after = visibleStrings();
+  expect(after).toHaveLength(before.length);
+  expect(after.filter((text) => before.includes(text))).toEqual([]);
+  expect(document.activeElement).toBe(field);
+  expect(document.documentElement.lang).toBe("ru");
+});
+
+test("a hidden widget is not mounted", async () => {
+  const mounted = vi.fn();
+  const unmounted = vi.fn();
+  function Clock() {
+    useEffect(() => {
+      mounted();
+      return unmounted;
+    }, []);
+    return <p>13:42</p>;
+  }
+  const { store } = await openApp({
+    stored: { [widgetVisibility.time.key]: { schema: 1, data: false } },
+    widgets: [{ id: "time", place: "center", component: Clock }],
+  });
+  expect(mounted).not.toHaveBeenCalled();
+
+  await act(() => store.save(widgetVisibility.time, true));
+  screen.getByText("13:42");
+
+  await act(() => store.save(widgetVisibility.time, false));
+  expect(unmounted).toHaveBeenCalledOnce();
+  expect(screen.queryByText("13:42")).toBeNull();
+});
+
+test("hiding the task list takes its button away", async () => {
+  const { store } = await openApp({});
+  screen.getByRole("button", { name: "Tasks" });
+
+  await act(() => store.save(widgetVisibility.todolist, false));
+
+  expect(screen.queryByRole("button", { name: "Tasks" })).toBeNull();
+});
+
+test("the layout shows what the shell puts into its slot", async () => {
+  await openApp({ shell: { notice: <p>This is a demo</p> } });
+
+  screen.getByText("This is a demo");
+});
+
+test("links open where the shell says", async () => {
+  await openApp({ shell: { linkTarget: "_blank" } });
+
+  for (const link of screen.getAllByRole("link")) {
+    expect(link.getAttribute("target")).toBe("_blank");
+  }
+});

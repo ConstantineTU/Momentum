@@ -1,0 +1,13 @@
+/* Backing for text that sits right on the photo. */
+@utility scrim {
+  background-color: var(--scrim);
+  backdrop-filter: blur(var(--glass-blur));
+}
+
+/* Floating surface: sheet, dialog, popover, tooltip. */
+@utility panel {
+  border: 1px solid var(--border);
+  background-color: var(--popover);
+  box-shadow: var(--elevation);
+  backdrop-filter: blur(var(--glass-blur));
+}

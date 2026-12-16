@@ -1,0 +1,134 @@
+import { expect, type Page } from "@playwright/test";
+import { expectAccessible } from "../support/axe.ts";
+import { test } from "../support/demo-test.ts";
+
+const storeLanguage = (page: Page, language: string) =>
+  page.evaluate(
+    (record) =>
+      localStorage.setItem("momentum:v1:sync:settings/language", record),
+    JSON.stringify({ schema: 1, data: language }),
+  );
+
+test("the demo is accessible and fits the screen", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+
+  await expectAccessible(page);
+  // Not innerWidth: a phone zooms out from a page that is too wide, and then
+  // innerWidth is as wide as the page.
+  const overflow = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    return scrollWidth - clientWidth;
+  });
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("every button on a phone is big enough for a finger", async ({
+  isMobile,
+  page,
+}) => {
+  test.skip(!isMobile, "Buttons are smaller where there is a mouse.");
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+
+  const smallButtons = await page.getByRole("button").evaluateAll((buttons) =>
+    buttons
+      .map((button) => ({
+        name: button.getAttribute("aria-label"),
+        size: button.getBoundingClientRect(),
+      }))
+      .filter(({ size }) => size.width < 44 || size.height < 44)
+      .map(({ name }) => name),
+  );
+
+  expect(smallButtons).toEqual([]);
+});
+
+test("one click goes from an open panel to another one", async ({
+  isMobile,
+  page,
+}) => {
+  test.skip(isMobile, "An open panel covers the whole screen of a phone.");
+  await page.getByRole("button", { name: "Tasks" }).click();
+  await expect(page.getByRole("dialog", { name: "Tasks" })).toBeVisible();
+
+  // An open panel hides the rest of the page from screen readers only.
+  await page
+    .getByRole("button", { name: "Settings", includeHidden: true })
+    .click();
+
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Tasks" })).toBeHidden();
+});
+
+test("an open panel is accessible and gives focus back on Escape", async ({
+  page,
+}) => {
+  const settings = page.getByRole("button", { name: "Settings" });
+  await settings.click();
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.keyboard.press("Escape");
+
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(settings).toBeFocused();
+});
+
+test("an open tab follows a setting that another one stores", async ({
+  context,
+  page,
+}) => {
+  const otherTab = await context.newPage();
+  await otherTab.goto("./");
+  await storeLanguage(otherTab, "ru");
+
+  await expect(page.getByRole("button", { name: "Настройки" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+});
+
+test("Back brings the page up to date, even one that the browser kept", async ({
+  browserName,
+  context,
+  page,
+}) => {
+  test.skip(browserName === "webkit", "Playwright's WebKit keeps no pages.");
+  await page.evaluate(() =>
+    addEventListener("pageshow", ({ persisted }) =>
+      sessionStorage.setItem("was kept", String(persisted)),
+    ),
+  );
+  await context.route("https://example.com/", (route) =>
+    route.fulfill({ contentType: "text/html", body: "Another site" }),
+  );
+  await page.goto("https://example.com/");
+  const otherTab = await context.newPage();
+  await otherTab.goto("./");
+  await storeLanguage(otherTab, "ru");
+
+  // page.goBack() fails in Firefox when the kept page starts anew.
+  await page.evaluate(() => void setTimeout(() => history.back()));
+
+  await expect(page.getByRole("button", { name: "Настройки" })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("was kept"))).toBe(
+    "true",
+  );
+});
+
+test("the demo cannot reach a host that is not on its list", async ({
+  context,
+}) => {
+  // In a tab of its own, because the browser reports the refusal as an error.
+  const otherTab = await context.newPage();
+  await otherTab.goto("./");
+
+  const blockedAddress = await otherTab.evaluate(async () => {
+    const refusal = new Promise<string>((resolve) =>
+      document.addEventListener("securitypolicyviolation", (event) =>
+        resolve(event.blockedURI),
+      ),
+    );
+    await fetch("https://example.com/").catch(() => {});
+    return refusal;
+  });
+
+  expect(new URL(blockedAddress).hostname).toBe("example.com");
+});

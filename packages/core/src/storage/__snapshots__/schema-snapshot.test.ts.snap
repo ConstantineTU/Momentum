@@ -1,0 +1,132 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`settings/background-source keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "enum": [
+    "feed",
+    "own-photos",
+    "openverse",
+  ],
+  "type": "string",
+}
+`;
+
+exports[`settings/language keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "enum": [
+    "en",
+    "ru",
+  ],
+  "type": "string",
+}
+`;
+
+exports[`settings/name keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "maxLength": 40,
+  "type": "string",
+}
+`;
+
+exports[`settings/openverse-tags keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "maxLength": 200,
+  "type": "string",
+}
+`;
+
+exports[`settings/weather-place keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer",
+    },
+    "latitude": {
+      "type": "number",
+    },
+    "longitude": {
+      "type": "number",
+    },
+    "name": {
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "type": "string",
+        },
+        "ru": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "en",
+        "ru",
+      ],
+      "type": "object",
+    },
+  },
+  "required": [
+    "id",
+    "latitude",
+    "longitude",
+    "name",
+  ],
+  "type": "object",
+}
+`;
+
+exports[`settings/widgets/audio keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "boolean",
+}
+`;
+
+exports[`settings/widgets/date keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "boolean",
+}
+`;
+
+exports[`settings/widgets/greeting keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "boolean",
+}
+`;
+
+exports[`settings/widgets/quote keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "boolean",
+}
+`;
+
+exports[`settings/widgets/time keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "boolean",
+}
+`;
+
+exports[`settings/widgets/todolist keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "boolean",
+}
+`;
+
+exports[`settings/widgets/weather keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "boolean",
+}
+`;
