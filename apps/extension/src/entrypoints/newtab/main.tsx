@@ -1,10 +1,8 @@
 import "@momentum/app/styles.css";
-import { App } from "@momentum/app";
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { startApp } from "@momentum/app";
+import { createExtensionStorage } from "../../platform/extension-storage.ts";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+void startApp(document.getElementById("root")!, {
+  storage: createExtensionStorage(),
+  shell: { linkTarget: "_self", bottomInset: "0px" },
+});

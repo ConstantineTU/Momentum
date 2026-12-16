@@ -38,3 +38,10 @@
     }
   }
 }
+
+/* Chrome gives the body of extension pages a system font at 75% size. Its rule
+   is outside the layers, so this one has to be too. */
+body {
+  font-family: inherit;
+  font-size: inherit;
+}

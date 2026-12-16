@@ -16,21 +16,22 @@ export function SheetContent({
   closeLabel,
   ...props
 }: ComponentProps<typeof SheetPrimitive.Content> & {
-  side: "left" | "right";
+  side: "left" | "right" | "top";
   closeLabel: string;
 }) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
         data-slot="sheet-overlay"
-        className="fixed inset-0 z-50 animate-in bg-overlay duration-300 fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
+        // A step below the sheet: a page can lift its own buttons in between.
+        className="fixed inset-0 z-40 animate-in bg-overlay duration-300 fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
       />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         data-side={side}
         className={cn(
-          // Fills the screen of a phone, floats at the side of a wider one.
-          "panel fixed inset-0 z-50 flex animate-in flex-col text-sm duration-300 fade-in-0 data-[side=left]:slide-in-from-left-10 data-[side=right]:slide-in-from-right-10 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[side=left]:data-[state=closed]:slide-out-to-left-10 data-[side=right]:data-[state=closed]:slide-out-to-right-10 sm:inset-y-4 sm:w-96 sm:rounded-xl sm:data-[side=left]:right-auto sm:data-[side=left]:left-4 sm:data-[side=right]:right-4 sm:data-[side=right]:left-auto",
+          // Fills the screen of a phone, floats at its side of a wider one.
+          "panel fixed inset-0 z-50 flex animate-in flex-col text-sm duration-300 fade-in-0 data-[side=left]:slide-in-from-left-10 data-[side=right]:slide-in-from-right-10 data-[side=top]:slide-in-from-top-10 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[side=left]:data-[state=closed]:slide-out-to-left-10 data-[side=right]:data-[state=closed]:slide-out-to-right-10 data-[side=top]:data-[state=closed]:slide-out-to-top-10 sm:inset-y-4 sm:w-96 sm:rounded-xl sm:data-[side=left]:right-auto sm:data-[side=left]:left-4 sm:data-[side=right]:right-4 sm:data-[side=right]:left-auto sm:data-[side=top]:inset-x-4 sm:data-[side=top]:bottom-auto sm:data-[side=top]:mx-auto sm:data-[side=top]:max-h-11/12 sm:data-[side=top]:w-auto sm:data-[side=top]:max-w-4xl",
           className,
         )}
         {...props}

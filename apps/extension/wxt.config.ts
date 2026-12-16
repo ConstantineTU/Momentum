@@ -12,6 +12,7 @@ export default defineConfig({
   imports: false,
   manifest: {
     name: "Momentum",
+    permissions: ["storage"],
   },
   vite: () => ({
     plugins: [react(), tailwindcss()],

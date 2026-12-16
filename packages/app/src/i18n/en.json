@@ -1,0 +1,12 @@
+{
+  "panels": {
+    "close": "Close",
+    "links": "Links",
+    "settings": "Settings",
+    "todolist": "Tasks"
+  },
+  "credits": {
+    "source": "Source on GitHub",
+    "origin": "Started at RS School in 2021"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "panels": {
+    "close": "Закрыть",
+    "links": "Закладки",
+    "settings": "Настройки",
+    "todolist": "Задачи"
+  },
+  "credits": {
+    "source": "Код на GitHub",
+    "origin": "Начат в RS School в 2021 году"
+  }
+}

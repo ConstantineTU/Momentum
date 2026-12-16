@@ -1,1 +1,1 @@
-export { App } from "./App.tsx";
+export { startApp } from "./start-app.tsx";
