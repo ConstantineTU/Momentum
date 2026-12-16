@@ -36,7 +36,7 @@
     "web-ext": "10.10.0"
   },
   "engines": {
-    "node": "24.x"
+    "node": ">=24.2 <25"
   },
   "packageManager": "npm@11.16.0",
   "prettier": {}

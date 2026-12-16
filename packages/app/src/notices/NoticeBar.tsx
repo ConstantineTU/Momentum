@@ -15,7 +15,7 @@ export function NoticeBar({ className }: { readonly className?: string }) {
   const [translate, i18n] = useTranslation();
   const { notice } = useShell();
   const settings = useSettings();
-  const { readOnly, setAside, unsaved } = useSyncExternalStore(
+  const { loaded, readOnly, setAside, unsaved } = useSyncExternalStore(
     settings.subscribe,
     settings.getState,
   );
@@ -27,6 +27,7 @@ export function NoticeBar({ className }: { readonly className?: string }) {
     return new Intl.ListFormat(i18n.language).format(names);
   };
   const messages = [
+    !loaded && translate("notices.notLoaded"),
     readOnly && translate("notices.readOnly"),
     setAside.length > 0 &&
       translate("notices.setAside", { names: listNames(setAside) }),

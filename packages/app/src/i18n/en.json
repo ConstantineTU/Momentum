@@ -10,6 +10,7 @@
     "origin": "Started at RS School in 2021"
   },
   "notices": {
+    "notLoaded": "Your settings could not be read, so the page shows the defaults. Reload it to try again.",
     "readOnly": "A newer version of Momentum has changed these settings. Update this one to edit them here.",
     "setAside": "Could not be read: {{names}}. A copy is kept, and the default is used for now.",
     "unsaved": "Not saved: {{names}}. The previous value is back."

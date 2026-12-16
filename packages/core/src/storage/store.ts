@@ -19,6 +19,8 @@ export interface RecordCollection<Data> extends RecordFormat<Data> {
 }
 
 export interface StoreState {
+  /** The area has been read. Before that nobody knows what a write replaces. */
+  readonly loaded: boolean;
   /** Readable data by key. */
   readonly values: ReadonlyMap<string, unknown>;
   /** A newer version of the app wrote to this area, so this one must not. */
@@ -99,6 +101,7 @@ export function createRecordStore(options: {
   const pending = new Map<string, RecordReading<unknown>>();
   const listeners = new Set<() => void>();
   let state: StoreState = {
+    loaded: false,
     values: new Map(),
     readOnly: false,
     setAside: [],
@@ -106,18 +109,20 @@ export function createRecordStore(options: {
   };
 
   function publish(
-    notices: Partial<Pick<StoreState, "setAside" | "unsaved">> = {},
+    update: Partial<Omit<StoreState, "values" | "readOnly">> = {},
   ): void {
     const shown = [...new Map([...stored, ...pending])];
+    const { loaded, setAside, unsaved } = { ...state, ...update };
     const next: StoreState = {
-      ...state,
-      ...notices,
+      loaded,
       values: new Map(
         shown.flatMap(([key, reading]) =>
           reading.kind === "value" ? [[key, reading.data] as const] : [],
         ),
       ),
       readOnly: [...stored.values()].some(({ kind }) => kind === "newer"),
+      setAside: setAside.filter((key) => stored.get(key)?.kind === "broken"),
+      unsaved,
     };
     const unchanged = sameJson(
       { ...state, values: [...state.values] },
@@ -147,13 +152,16 @@ export function createRecordStore(options: {
     keys: readonly string[],
     entries: StorageEntries,
   ): Promise<void> {
+    const changed = new Set<string>();
     for (const key of keys) {
       const format = formatOf(key);
       if (!format) continue;
       const reading = readRecord(format, entries[key]);
-      if (!sameJson(stored.get(key), reading)) stored.set(key, reading);
+      if (sameJson(stored.get(key), reading)) continue;
+      stored.set(key, reading);
+      changed.add(key);
     }
-    publish();
+    publish({ unsaved: state.unsaved.filter((key) => !changed.has(key)) });
     // A copy that fails now is tried again before a save replaces the record.
     await Promise.allSettled(keys.map(copyAside));
   }
@@ -165,6 +173,25 @@ export function createRecordStore(options: {
     ]);
     const entries: StorageEntries = Object.assign({}, ...found);
     await accept(union([...stored.keys()], Object.keys(entries)), entries);
+    publish({ loaded: true });
+  }
+
+  /**
+   * Sends a change. By then the record that it replaces has been read, is not
+   * of a newer version, and has a copy if it is unreadable.
+   */
+  async function sendSafely(
+    keys: readonly string[],
+    send: () => Promise<void>,
+  ): Promise<void> {
+    if (!state.loaded) await readAll();
+    await Promise.all(keys.map(copyAside));
+    // A newer record may have been read or reported since the save began.
+    if (state.readOnly) throw new Error("The area is read-only.");
+    await send();
+    // Not every platform reports own writes, and another tab may have written
+    // since, so only the area knows what it holds now.
+    await accept(keys, await area.read(keys));
   }
 
   async function commit(
@@ -176,16 +203,10 @@ export function createRecordStore(options: {
     for (const [key, change] of changes) pending.set(key, change);
     publish();
 
-    const saved = await Promise.all(keys.map(copyAside))
-      .then(send)
-      // Not every platform reports own writes, and another tab may have
-      // written since, so only the area knows what it holds now.
-      .then(() => area.read(keys))
-      .then((entries) => accept(keys, entries))
-      .then(
-        () => true,
-        () => false,
-      );
+    const saved = await sendSafely(keys, send).then(
+      () => true,
+      () => false,
+    );
     for (const [key, change] of changes) {
       if (pending.get(key) === change) pending.delete(key);
     }

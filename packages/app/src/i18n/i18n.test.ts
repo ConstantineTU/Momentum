@@ -3,16 +3,19 @@ import english from "./en.json" with { type: "json" };
 import { browserLocale } from "./i18n.ts";
 import russian from "./ru.json" with { type: "json" };
 
-/** Every key with its path, so that a missing one is named. */
-const paths = (node: object, parent = ""): string[] =>
+/**
+ * Every key with its path and the placeholders of its text, such as
+ * "notices.unsaved {{names}}", so that the test names what is missing.
+ */
+const outline = (node: object, parent = ""): string[] =>
   Object.entries(node).flatMap(([key, value]) =>
     typeof value === "string"
-      ? [parent + key]
-      : paths(value as object, `${parent}${key}.`),
+      ? [[parent + key, ...(value.match(/{{.+?}}/g) ?? []).sort()].join(" ")]
+      : outline(value as object, `${parent}${key}.`),
   );
 
-test("both languages have the same strings", () => {
-  expect(paths(russian).sort()).toEqual(paths(english).sort());
+test("both languages have the same strings with the same placeholders", () => {
+  expect(outline(russian).sort()).toEqual(outline(english).sort());
 });
 
 test.each([

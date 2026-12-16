@@ -1,6 +1,20 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const demo = { testDir: "e2e/web", locale: "en-US" };
+const demoTests = "e2e/web";
+
+// Real browsers keep a page for Back, and Playwright turns that off. The demo
+// has to work with it, so here it is on again.
+const chromium = {
+  ...devices["Desktop Chrome"],
+  // The full browser, which the extension needs anyway, instead of a second
+  // download with a headless one.
+  channel: "chromium",
+  launchOptions: { ignoreDefaultArgs: ["--disable-back-forward-cache"] },
+};
+const firefox = {
+  ...devices["Desktop Firefox"],
+  launchOptions: { firefoxUserPrefs: { "fission.bfcacheInParent": true } },
+};
 
 export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
@@ -14,27 +28,24 @@ export default defineConfig({
     { name: "extension", testDir: "e2e/extension" },
     {
       name: "demo in Chromium",
-      testDir: demo.testDir,
-      // The full browser, which the extension needs anyway, instead of a second
-      // download with a headless one.
-      use: { ...devices["Desktop Chrome"], channel: "chromium" },
+      testDir: demoTests,
+      use: chromium,
     },
     {
       name: "demo in Firefox",
-      testDir: demo.testDir,
-      use: devices["Desktop Firefox"],
+      testDir: demoTests,
+      use: firefox,
     },
     {
       name: "demo in WebKit",
-      testDir: demo.testDir,
+      testDir: demoTests,
       use: devices["Desktop Safari"],
     },
     {
       name: "demo on a phone",
-      testDir: demo.testDir,
+      testDir: demoTests,
       use: {
-        ...devices["Desktop Chrome"],
-        channel: "chromium",
+        ...chromium,
         viewport: { width: 360, height: 740 },
         isMobile: true,
         hasTouch: true,

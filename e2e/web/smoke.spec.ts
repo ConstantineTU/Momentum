@@ -1,6 +1,13 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
 import { test } from "../support/demo-test.ts";
+
+const storeLanguage = (page: Page, language: string) =>
+  page.evaluate(
+    (record) =>
+      localStorage.setItem("momentum:v1:sync:settings/language", record),
+    JSON.stringify({ schema: 1, data: language }),
+  );
 
 test("the demo is accessible and fits the screen", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
@@ -72,15 +79,38 @@ test("an open tab follows a setting that another one stores", async ({
 }) => {
   const otherTab = await context.newPage();
   await otherTab.goto("./");
-  await otherTab.evaluate(() =>
-    localStorage.setItem(
-      "momentum:v1:sync:settings/language",
-      JSON.stringify({ schema: 1, data: "ru" }),
-    ),
-  );
+  await storeLanguage(otherTab, "ru");
 
   await expect(page.getByRole("button", { name: "Настройки" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+});
+
+test("Back brings the page up to date, even one that the browser kept", async ({
+  browserName,
+  context,
+  page,
+}) => {
+  test.skip(browserName === "webkit", "Playwright's WebKit keeps no pages.");
+  await page.evaluate(() =>
+    addEventListener("pageshow", ({ persisted }) =>
+      sessionStorage.setItem("was kept", String(persisted)),
+    ),
+  );
+  await context.route("https://example.com/", (route) =>
+    route.fulfill({ contentType: "text/html", body: "Another site" }),
+  );
+  await page.goto("https://example.com/");
+  const otherTab = await context.newPage();
+  await otherTab.goto("./");
+  await storeLanguage(otherTab, "ru");
+
+  // page.goBack() fails in Firefox when the kept page starts anew.
+  await page.evaluate(() => void setTimeout(() => history.back()));
+
+  await expect(page.getByRole("button", { name: "Настройки" })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("was kept"))).toBe(
+    "true",
+  );
 });
 
 test("the demo cannot reach a host that is not on its list", async ({

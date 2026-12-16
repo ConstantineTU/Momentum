@@ -44,6 +44,16 @@ describe("a record that cannot be read", () => {
     expect(messages()).toEqual([]);
   });
 
+  test("is named only until the user replaces it", async () => {
+    const { settings: store } = await renderInApp(<NoticeBar />, {
+      stored: brokenName,
+    });
+    expect(messages()).toHaveLength(1);
+
+    await act(() => store.save(settings.name, "Ada"));
+    expect(messages()).toEqual([]);
+  });
+
   test("comes after the notice about a newer version", async () => {
     await renderInApp(<NoticeBar />, {
       stored: { ...newerLanguage, ...brokenName },

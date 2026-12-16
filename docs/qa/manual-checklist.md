@@ -20,6 +20,7 @@ A dash means that the feature does not exist there.
 | Turn on reduced motion in the system                           | Panels appear without sliding                                                | [ ]    | [ ]     | [ ]  |
 | Narrow the window to 360 px                                    | Nothing is cut off and nothing scrolls sideways                              | —      | —       | [ ]  |
 | Open two tabs, change a setting in one                         | The other one follows at once                                                | [ ]    | [ ]     | [ ]  |
+| Open a site, change a setting in another tab, press Back       | The page comes back with the new setting                                     | [ ]    | [ ]     | [ ]  |
 | Sign in to the browser on two devices, change a setting on one | The other one gets it                                                        | [ ]    | [ ]     | —    |
 
 ## Widgets and weather
@@ -27,7 +28,7 @@ A dash means that the feature does not exist there.
 | Do this                                                         | Expect this                                                     | Chrome | Firefox | Demo |
 | --------------------------------------------------------------- | --------------------------------------------------------------- | ------ | ------- | ---- |
 | Compare the clock and the date with the system                  | They match; the greeting fits the time of day                   | [ ]    | [ ]     | [ ]  |
-| Type a name, open a new tab                                     | The name is there                                               | [ ]    | [ ]     | [ ]  |
+| Type a name, close the tab at once, open a new one              | The name is there                                               | [ ]    | [ ]     | [ ]  |
 | Press the quote button several times                            | A new quote is typed out each time, in the language of the page | [ ]    | [ ]     | [ ]  |
 | Add, finish and delete tasks, then clear them                   | The counters follow; "Done" clears only finished tasks          | [ ]    | [ ]     | [ ]  |
 | Add a bookmark to a site with an icon and to one without        | The first shows the icon, the second a letter                   | [ ]    | [ ]     | [ ]  |

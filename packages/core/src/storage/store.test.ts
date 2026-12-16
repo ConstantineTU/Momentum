@@ -32,12 +32,15 @@ const notes: RecordCollection<string> = {
 const nameKey = nameRecord.key;
 const backupKey = `backup/${nameKey}`;
 
-const openTab = async (port: StoragePort, area: StorageArea = port.sync) => {
-  const store = createRecordStore({
+const createStore = (port: StoragePort, area: StorageArea = port.sync) =>
+  createRecordStore({
     area,
     backup: port.local,
     records: [nameRecord, soundRecord, notes],
   });
+
+const openTab = async (port: StoragePort, area?: StorageArea) => {
+  const store = createStore(port, area);
   await store.load();
   return store;
 };
@@ -94,10 +97,15 @@ describe.each(arrivals)("a record $arrival", ({ receive }) => {
     expect(store.getState().readOnly).toBe(true);
 
     expect(await store.save(nameRecord, "Grace")).toBe(false);
-    expect(await store.save(soundRecord, false)).toBe(false);
+    const saving = store.save(soundRecord, false);
     expect(recordValue(store.getState(), soundRecord)).toBe(true);
+    expect(await saving).toBe(false);
     expect(await port.sync.list("")).toEqual({ [nameKey]: stored });
     expect(await port.local.list("")).toEqual({});
+
+    await port.sync.remove([nameKey]);
+    expect(store.getState().readOnly).toBe(false);
+    expect(await store.save(nameRecord, "Grace")).toBe(true);
   });
 
   test.each([
@@ -123,6 +131,7 @@ describe.each(arrivals)("a record $arrival", ({ receive }) => {
       [nameKey]: { schema: 2, data: "Grace" },
     });
     expect(await port.local.list("")).toEqual({ [backupKey]: stored });
+    expect(store.getState().setAside).toEqual([]);
   });
 });
 
@@ -184,6 +193,7 @@ describe("a tab", () => {
   test("forgets a refused save once the next one succeeds", async () => {
     const port = createMemoryStorage();
     const store = await openTab(port);
+    await store.save(nameRecord, "Ada");
     await store.save(nameRecord, "Longer than ten");
     await store.save(nameRecord, "Ada");
 
@@ -266,6 +276,74 @@ describe("a tab", () => {
     expect(store.getState().unsaved).toEqual([nameKey]);
   });
 
+  test("sends a save without reading first, as its page may be closing", async () => {
+    const port = createMemoryStorage();
+    const read = vi.fn(port.sync.read);
+    const store = await openTab(port, { ...port.sync, read });
+    read.mockReturnValue(new Promise(() => {}));
+
+    void store.save(nameRecord, "Ada");
+
+    await vi.waitFor(async () =>
+      expect(await port.sync.list("")).toEqual({
+        [nameKey]: { schema: 2, data: "Ada" },
+      }),
+    );
+  });
+
+  test("does not replace a newer record that arrives during a save", async () => {
+    const port = createMemoryStorage();
+    await port.sync.write({ [nameKey]: "broken" });
+    const local = { ...port.local };
+    const store = await openTab({ sync: port.sync, local });
+    const newer = { [nameKey]: { schema: 3, data: ["Ada"] } };
+    // A save over a broken record first looks for its copy.
+    vi.spyOn(local, "read").mockImplementationOnce(async (keys) => {
+      await port.sync.write(newer);
+      return port.local.read(keys);
+    });
+
+    expect(await store.save(nameRecord, "Grace")).toBe(false);
+    expect(await port.sync.list("")).toEqual(newer);
+  });
+
+  test("names its problems only until another tab replaces the records", async () => {
+    const port = createMemoryStorage();
+    await port.sync.write({ [nameKey]: "broken" });
+    const store = await openTab(port, {
+      ...port.sync,
+      write: () => Promise.reject(new Error("Quota exceeded")),
+    });
+    await store.save(soundRecord, false);
+    expect(store.getState().setAside).toEqual([nameKey]);
+    expect(store.getState().unsaved).toEqual([soundRecord.key]);
+
+    await port.sync.write({
+      [nameKey]: { schema: 2, data: "Grace" },
+      [soundRecord.key]: { schema: 1, data: false },
+    });
+    expect(store.getState().setAside).toEqual([]);
+    expect(store.getState().unsaved).toEqual([]);
+  });
+
+  test("hides removed items at once and brings them back when the storage refuses", async () => {
+    const port = createMemoryStorage();
+    const store = await openTab(port, {
+      ...port.sync,
+      remove: () => Promise.reject(new Error("Disk error")),
+    });
+    await store.saveItem(notes, "one", "Buy milk");
+
+    const removing = store.removeItems(notes, ["one"]);
+    expect([...collectionItems(store.getState(), notes)]).toEqual([]);
+
+    expect(await removing).toBe(false);
+    expect([...collectionItems(store.getState(), notes)]).toEqual([
+      ["one", "Buy milk"],
+    ]);
+    expect(store.getState().unsaved).toEqual(["notes/one"]);
+  });
+
   test("keeps the object of a record that is stored again unchanged", async () => {
     const placeRecord: SingleRecord<{ city: string }> = {
       key: "settings/place",
@@ -314,6 +392,58 @@ describe("a tab", () => {
     expect([...collectionItems(store.getState(), notes)]).toEqual([
       ["two", "Call home"],
     ]);
+  });
+});
+
+describe("a tab that could not read the area when it opened", () => {
+  const openTabBlind = async (port: StoragePort, read: StorageArea["read"]) => {
+    const store = createStore(port, { ...port.sync, read });
+    await expect(store.load()).rejects.toThrow("Not ready");
+    return store;
+  };
+  const failure = new Error("Not ready");
+  const failingOnce = ({ sync }: StoragePort) =>
+    vi.fn(sync.read).mockRejectedValueOnce(failure);
+
+  test("finds what is stored there with its first save", async () => {
+    const port = createMemoryStorage();
+    await port.sync.write({ [soundRecord.key]: { schema: 1, data: false } });
+    const store = await openTabBlind(port, failingOnce(port));
+    expect(store.getState().loaded).toBe(false);
+    expect(recordValue(store.getState(), soundRecord)).toBe(true);
+
+    expect(await store.save(nameRecord, "Ada")).toBe(true);
+    expect(store.getState().loaded).toBe(true);
+    expect(recordValue(store.getState(), soundRecord)).toBe(false);
+  });
+
+  test("does not replace a record of a newer schema", async () => {
+    const port = createMemoryStorage();
+    const newer = { [nameKey]: { schema: 3, data: ["Ada"] } };
+    await port.sync.write(newer);
+    const store = await openTabBlind(port, failingOnce(port));
+
+    expect(await store.save(nameRecord, "Grace")).toBe(false);
+    expect(store.getState().readOnly).toBe(true);
+    expect(await port.sync.list("")).toEqual(newer);
+  });
+
+  test("copies a broken record before it replaces it", async () => {
+    const port = createMemoryStorage();
+    await port.sync.write({ [nameKey]: "broken" });
+    const store = await openTabBlind(port, failingOnce(port));
+
+    expect(await store.save(nameRecord, "Ada")).toBe(true);
+    expect(await port.local.list("")).toEqual({ [backupKey]: "broken" });
+  });
+
+  test("writes nothing while it still cannot read", async () => {
+    const port = createMemoryStorage();
+    const store = await openTabBlind(port, () => Promise.reject(failure));
+
+    expect(await store.save(nameRecord, "Ada")).toBe(false);
+    expect(store.getState().unsaved).toEqual([nameKey]);
+    expect(await port.sync.list("")).toEqual({});
   });
 });
 
