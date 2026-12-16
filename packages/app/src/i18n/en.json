@@ -5,6 +5,14 @@
     "settings": "Settings",
     "todolist": "Tasks"
   },
+  "greeting": {
+    "night": "Good night,",
+    "morning": "Good morning,",
+    "afternoon": "Good afternoon,",
+    "evening": "Good evening,",
+    "name": "Your name",
+    "namePlaceholder": "[Enter name]"
+  },
   "credits": {
     "source": "Source on GitHub",
     "origin": "Started at RS School in 2021"

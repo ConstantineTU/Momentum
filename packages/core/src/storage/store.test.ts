@@ -155,6 +155,16 @@ describe("a tab", () => {
     expect(await port.sync.list("")).toEqual({});
   });
 
+  test("returns to the fallback when the record is reset", async () => {
+    const port = createMemoryStorage();
+    const store = await openTab(port);
+    await store.save(nameRecord, "Ada");
+
+    expect(await store.reset(nameRecord)).toBe(true);
+    expect(recordValue(store.getState(), nameRecord)).toBe("friend");
+    expect(await port.sync.list("")).toEqual({});
+  });
+
   test("copies a broken record aside even when an older copy differs", async () => {
     const port = createMemoryStorage();
     await port.local.write({ [backupKey]: "first" });

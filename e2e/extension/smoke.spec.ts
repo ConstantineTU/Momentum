@@ -40,6 +40,20 @@ test("an open tab follows a setting that another one stores", async ({
   await expect(page.getByRole("button", { name: "Настройки" })).toBeVisible();
 });
 
+test("a name typed right before the tab closes is in the next one", async ({
+  context,
+  page,
+}) => {
+  await page.getByRole("textbox", { name: "Your name" }).fill("Anna");
+  const nextTab = await context.newPage();
+  await page.close();
+
+  await nextTab.goto(extensionUrl);
+  await expect(nextTab.getByRole("textbox", { name: "Your name" })).toHaveValue(
+    "Anna",
+  );
+});
+
 test("requests to the outside world are answered by the test", async ({
   context,
   page,

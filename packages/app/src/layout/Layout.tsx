@@ -35,7 +35,7 @@ export function Layout({
         <WidgetArea
           widgets={widgets}
           place="center"
-          className="flex flex-col items-center gap-4"
+          className="flex scrim max-w-full flex-col items-center gap-4 rounded-xl px-6 py-6 empty:hidden sm:px-10 sm:py-8"
         />
       </main>
       <footer className="flex flex-col gap-6">

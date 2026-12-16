@@ -10,7 +10,7 @@ import { useSettingField } from "./setting-field.ts";
 const { openverseTags } = settings;
 
 function TagsField() {
-  return <input aria-label="Tags" {...useSettingField(openverseTags)} />;
+  return <input aria-label="Tags" {...useSettingField(openverseTags, 500)} />;
 }
 
 const field = () => screen.getByRole<HTMLInputElement>("textbox");

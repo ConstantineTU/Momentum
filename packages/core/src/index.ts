@@ -7,6 +7,7 @@ export type {
 export {
   type Locale,
   localeSchema,
+  maxNameLength,
   settingRecords,
   settings,
   widgetVisibility,
@@ -20,3 +21,5 @@ export {
   type SingleRecord,
   type StoreState,
 } from "./storage/store.ts";
+export { formatDate, formatTime } from "./time/format.ts";
+export { type TimeOfDay, timeOfDay } from "./time/time-of-day.ts";

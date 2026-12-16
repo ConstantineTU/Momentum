@@ -38,6 +38,8 @@ export interface RecordStore {
   load(): Promise<void>;
   /** Each write resolves to whether it reached the storage. */
   save<Data>(record: SingleRecord<Data>, data: Data): Promise<boolean>;
+  /** Removes the record, which brings its fallback back. */
+  reset(record: SingleRecord<unknown>): Promise<boolean>;
   saveItem<Data>(
     collection: RecordCollection<Data>,
     itemId: string,
@@ -233,6 +235,11 @@ export function createRecordStore(options: {
     );
   }
 
+  const removeAt = (keys: readonly string[]): Promise<boolean> =>
+    commit(new Map(keys.map((key) => [key, { kind: "missing" }])), () =>
+      area.remove(keys),
+    );
+
   return {
     getState: () => state,
     subscribe(listener) {
@@ -248,14 +255,10 @@ export function createRecordStore(options: {
       await readAll();
     },
     save: (record, data) => saveAt(record.key, record, data),
+    reset: (record) => removeAt([record.key]),
     saveItem: (collection, itemId, data) =>
       saveAt(collection.prefix + itemId, collection, data),
-    removeItems(collection, itemIds) {
-      const keys = itemIds.map((itemId) => collection.prefix + itemId);
-      return commit(
-        new Map(keys.map((key) => [key, { kind: "missing" }])),
-        () => area.remove(keys),
-      );
-    },
+    removeItems: (collection, itemIds) =>
+      removeAt(itemIds.map((itemId) => collection.prefix + itemId)),
   };
 }

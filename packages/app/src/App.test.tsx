@@ -36,11 +36,13 @@ const openApp = async (options: {
   return { storage, store };
 };
 
-/** The name of everything that can be pressed or followed. */
+/** The name of everything that can be pressed, followed or filled in. */
 const visibleStrings = () =>
-  [...screen.getAllByRole("button"), ...screen.getAllByRole("link")].map(
-    (element) => element.getAttribute("aria-label") ?? element.textContent,
-  );
+  ["button", "link", "textbox"]
+    .flatMap((role) => screen.getAllByRole(role))
+    .map(
+      (element) => element.getAttribute("aria-label") ?? element.textContent,
+    );
 
 test.each([
   { browserLanguage: "ru-RU", locale: "ru", settingsButton: "Настройки" },
@@ -67,12 +69,7 @@ test("the chosen language wins over the language of the browser", async () => {
 });
 
 test("a new language changes every string and leaves the focused field alone", async () => {
-  const { store } = await openApp({
-    widgets: [
-      ...widgets,
-      { id: "greeting", place: "center", component: () => <input /> },
-    ],
-  });
+  const { store } = await openApp({});
   const field = screen.getByRole("textbox");
   field.focus();
   const before = visibleStrings();

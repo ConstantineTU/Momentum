@@ -21,6 +21,8 @@ const widget = (name: string): SingleRecord<boolean> =>
 export const localeSchema = z.enum(["en", "ru"]);
 export type Locale = z.infer<typeof localeSchema>;
 
+export const maxNameLength = 40;
+
 // The length limits keep every record far below the 8 KB that browser sync
 // allows for one.
 export const settings = {
@@ -31,7 +33,7 @@ export const settings = {
     "feed",
   ),
   openverseTags: setting("openverse-tags", z.string().max(200), ""),
-  name: setting("name", z.string().max(40), ""),
+  name: setting("name", z.string().max(maxNameLength), ""),
   weatherPlace: setting(
     "weather-place",
     z.object({

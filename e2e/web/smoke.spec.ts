@@ -22,24 +22,45 @@ test("the demo is accessible and fits the screen", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("every button on a phone is big enough for a finger", async ({
+test("the page shows the time, the date and a greeting", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 14, 13, 5, 9));
+  await page.reload();
+
+  await expect(page.getByText("13:05", { exact: true })).toBeVisible();
+  await expect(page.getByText("Monday, December 14")).toBeVisible();
+  await expect(page.getByText("Good afternoon,")).toBeVisible();
+});
+
+// Playwright's Firefox closes a tab without telling the page, so this one reloads.
+test("a name typed right before the page goes away is kept", async ({
+  page,
+}) => {
+  const nameField = page.getByRole("textbox", { name: "Your name" });
+  await nameField.fill("Anna");
+  await page.reload();
+
+  await expect(nameField).toHaveValue("Anna");
+});
+
+test("every control on a phone is big enough for a finger", async ({
   isMobile,
   page,
 }) => {
-  test.skip(!isMobile, "Buttons are smaller where there is a mouse.");
+  test.skip(!isMobile, "Controls are smaller where there is a mouse.");
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
 
-  const smallButtons = await page.getByRole("button").evaluateAll((buttons) =>
-    buttons
-      .map((button) => ({
-        name: button.getAttribute("aria-label"),
-        size: button.getBoundingClientRect(),
+  const controls = page.getByRole("button").or(page.getByRole("textbox"));
+  const smallControls = await controls.evaluateAll((elements) =>
+    elements
+      .map((element) => ({
+        name: element.getAttribute("aria-label"),
+        size: element.getBoundingClientRect(),
       }))
       .filter(({ size }) => size.width < 44 || size.height < 44)
       .map(({ name }) => name),
   );
 
-  expect(smallButtons).toEqual([]);
+  expect(smallControls).toEqual([]);
 });
 
 test("one click goes from an open panel to another one", async ({
