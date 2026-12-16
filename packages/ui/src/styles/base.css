@@ -1,0 +1,40 @@
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Important, because Sonner's stylesheet is outside the layers and removes
+     the outline of a focused toast. */
+  :focus-visible {
+    outline: 2px solid var(--ring) !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 5px var(--ring-halo) !important;
+  }
+
+  /* Durations shrink instead of turning off: code that waits for the end of an
+     animation still gets its event. Important, to win over every utility. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

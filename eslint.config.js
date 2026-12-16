@@ -134,5 +134,12 @@ export default defineConfig(
       ),
     },
   },
+  // Plain JavaScript for Node, where no type check knows the globals.
+  {
+    files: ["scripts/**"],
+    languageOptions: {
+      globals: { URL: "readonly", console: "readonly", process: "readonly" },
+    },
+  },
   prettier,
 );
