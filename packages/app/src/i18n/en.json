@@ -8,5 +8,18 @@
   "credits": {
     "source": "Source on GitHub",
     "origin": "Started at RS School in 2021"
+  },
+  "notices": {
+    "readOnly": "A newer version of Momentum has changed these settings. Update this one to edit them here.",
+    "setAside": "Could not be read: {{names}}. A copy is kept, and the default is used for now.",
+    "unsaved": "Not saved: {{names}}. The previous value is back."
+  },
+  "data": {
+    "language": "language",
+    "background-source": "background source",
+    "openverse-tags": "photo tags",
+    "name": "your name",
+    "weather-place": "city for the weather",
+    "widgets": "visible widgets"
   }
 }

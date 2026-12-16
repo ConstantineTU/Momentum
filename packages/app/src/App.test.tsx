@@ -1,15 +1,11 @@
-import {
-  createRecordStore,
-  settingRecords,
-  settings,
-  widgetVisibility,
-} from "@momentum/core";
+import { settings, widgetVisibility } from "@momentum/core";
 import { createMemoryStorage } from "@momentum/core/testing";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./App.tsx";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
+import { createSettings } from "./stores/settings.ts";
 import { type WidgetDefinition, widgets } from "./widgets/registry.ts";
 
 afterEach(() => {
@@ -28,11 +24,7 @@ const openApp = async (options: {
   );
   const storage = createMemoryStorage();
   await storage.sync.write(options.stored ?? {});
-  const store = createRecordStore({
-    area: storage.sync,
-    backup: storage.local,
-    records: settingRecords,
-  });
+  const store = createSettings(storage);
   await store.load();
   render(
     <App

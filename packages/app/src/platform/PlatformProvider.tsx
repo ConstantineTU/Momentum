@@ -36,9 +36,11 @@ function usePlatform(): Platform {
 
 export const useShell = (): ShellCapabilities => usePlatform().shell;
 
+export const useSettings = (): RecordStore => usePlatform().settings;
+
 /** The current value of a setting, also when another tab changes it. */
 export function useSetting<Data>(record: SingleRecord<Data>): Data {
-  const { settings } = usePlatform();
+  const settings = useSettings();
   return useSyncExternalStore(settings.subscribe, () =>
     recordValue(settings.getState(), record),
   );

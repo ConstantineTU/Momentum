@@ -1,12 +1,9 @@
-import {
-  createRecordStore,
-  settingRecords,
-  type StoragePort,
-} from "@momentum/core";
+import type { StoragePort } from "@momentum/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
+import { createSettings } from "./stores/settings.ts";
 import { widgets } from "./widgets/registry.ts";
 
 /** Where both shells begin: each brings its storage and its differences. */
@@ -18,11 +15,7 @@ export async function startApp(
   },
 ): Promise<void> {
   const { storage, shell } = platform;
-  const settings = createRecordStore({
-    area: storage.sync,
-    backup: storage.local,
-    records: settingRecords,
-  });
+  const settings = createSettings(storage);
   // A storage that cannot be read leaves the defaults, not an empty page.
   await settings.load().catch(reportError);
 
