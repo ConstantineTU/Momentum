@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // The tests of the scripts import plain JavaScript.
+    "allowJs": true,
+    "types": ["node"]
+  },
+  "include": ["*.config.ts", "e2e", "scripts"]
+}

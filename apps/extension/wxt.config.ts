@@ -8,6 +8,10 @@ import { contentSecurityPolicy } from "../../packages/app/src/platform/content-s
 const testKey =
   "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx4KZGFVJ2MK0qEa9OpPW2Pjdne/92W/XM6pHuiXQJUYL9+1xqo+s+zQY1Hcud5lvqbFRsJqX0ZT6TMYf7g3VQKP34KiBnu/PU+2mNEOoVKCDnpxyOTLZiyu+pfPYl36izd8L66TUXG35ZwgaOQfF+YG0Ea41fDzqMpEzLl3aM1FF8BB8m4O/44vJDCarxEAeDOzz3egwu56Pvqm8U7jwqyR83uyabjbcrQmWKBcIaUsyreqUtdkG9ErqML56btweKbrQ9LG8hLONQGEmaarpECoR802n9jFG8bZogocYRS0xTKPUYJcp4JO+QRDg0IRN1ks+zC2tctz5z09186IL+wIDAQAB";
 
+// WXT names the environment after the mode, and anything but "production" brings
+// React's debug version. The tests have to run what users get.
+if (process.env.NODE_ENV === "e2e") process.env.NODE_ENV = "production";
+
 // WXT loads this file without a bundler, so it can import a plain TypeScript
 // file, but not a workspace package.
 export default defineConfig({

@@ -1,0 +1,84 @@
+import { expect } from "@playwright/test";
+import { expectAccessible } from "../support/axe.ts";
+import { test } from "../support/demo-test.ts";
+
+test("the demo is accessible and fits the screen", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+
+  await expectAccessible(page);
+  // Not innerWidth: a phone zooms out from a page that is too wide, and then
+  // innerWidth is as wide as the page.
+  const overflow = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    return scrollWidth - clientWidth;
+  });
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("one click goes from an open panel to another one", async ({
+  isMobile,
+  page,
+}) => {
+  test.skip(isMobile, "An open panel covers the whole screen of a phone.");
+  await page.getByRole("button", { name: "Tasks" }).click();
+  await expect(page.getByRole("dialog", { name: "Tasks" })).toBeVisible();
+
+  // An open panel hides the rest of the page from screen readers only.
+  await page
+    .getByRole("button", { name: "Settings", includeHidden: true })
+    .click();
+
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Tasks" })).toBeHidden();
+});
+
+test("an open panel is accessible and gives focus back on Escape", async ({
+  page,
+}) => {
+  const settings = page.getByRole("button", { name: "Settings" });
+  await settings.click();
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.keyboard.press("Escape");
+
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(settings).toBeFocused();
+});
+
+test("an open tab follows a setting that another one stores", async ({
+  context,
+  page,
+}) => {
+  const otherTab = await context.newPage();
+  await otherTab.goto("./");
+  await otherTab.evaluate(() =>
+    localStorage.setItem(
+      "momentum:v1:sync:settings/language",
+      JSON.stringify({ schema: 1, data: "ru" }),
+    ),
+  );
+
+  await expect(page.getByRole("button", { name: "Настройки" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+});
+
+test("the demo cannot reach a host that is not on its list", async ({
+  context,
+}) => {
+  // In a tab of its own, because the browser reports the refusal as an error.
+  const otherTab = await context.newPage();
+  await otherTab.goto("./");
+
+  const blockedAddress = await otherTab.evaluate(async () => {
+    const refusal = new Promise<string>((resolve) =>
+      document.addEventListener("securitypolicyviolation", (event) =>
+        resolve(event.blockedURI),
+      ),
+    );
+    await fetch("https://example.com/").catch(() => {});
+    return refusal;
+  });
+
+  expect(new URL(blockedAddress).hostname).toBe("example.com");
+});

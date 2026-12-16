@@ -41,11 +41,16 @@ describe("styles of a primitive", () => {
   ])("$className is a violation", ({ className, reason }) => {
     const violations = findStyleViolations(withClass(className));
 
-    expect(violations).toHaveLength(1);
-    expect(violations[0].line).toBe(1);
     // The class itself may contain the word that the advice has to say.
-    expect(violations[0].message.startsWith(`${className}: `)).toBe(true);
-    expect(violations[0].message.slice(className.length)).toContain(reason);
+    expect(
+      violations.map(({ line, message }) => ({
+        line,
+        name: message.slice(0, className.length),
+        advice: message.slice(className.length),
+      })),
+    ).toEqual([
+      { line: 1, name: className, advice: expect.stringContaining(reason) },
+    ]);
   });
 
   test("a raw color outside of a class is a violation too", () => {
