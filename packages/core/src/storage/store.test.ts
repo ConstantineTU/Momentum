@@ -266,6 +266,31 @@ describe("a tab", () => {
     expect(store.getState().unsaved).toEqual([nameKey]);
   });
 
+  test("keeps the object of a record that is stored again unchanged", async () => {
+    const placeRecord: SingleRecord<{ city: string }> = {
+      key: "settings/place",
+      fallback: { city: "" },
+      data: z.object({ city: z.string() }),
+      migrations: [],
+    };
+    const port = createMemoryStorage();
+    const store = createRecordStore({
+      area: port.sync,
+      backup: port.local,
+      records: [placeRecord, soundRecord],
+    });
+    await store.load();
+    const stored = { schema: 1, data: { city: "Minsk" } };
+    await port.sync.write({ [placeRecord.key]: stored });
+    const before = recordValue(store.getState(), placeRecord);
+
+    await port.sync.write({ [placeRecord.key]: stored });
+    await store.save(soundRecord, false);
+
+    // A new object would redraw everything that shows the place.
+    expect(recordValue(store.getState(), placeRecord)).toBe(before);
+  });
+
   test("reads everything again after the area was wiped from outside", async () => {
     const port = createMemoryStorage();
     const wipes = new Set<() => void>();

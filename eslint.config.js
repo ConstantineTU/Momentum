@@ -6,8 +6,6 @@ import jsxA11y from "eslint-plugin-jsx-a11y-x";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
-// The single module that imports zod: it turns on jitless mode, because the
-// extension CSP blocks the code generation zod would use otherwise.
 const zodModule = "packages/core/src/zod.ts";
 
 const zodImport = {
@@ -30,7 +28,6 @@ const appImport = {
   message: "The UI kit does not import the app package.",
 };
 
-// Shell package names follow their folders: apps/extension and apps/web.
 const shellImport = {
   regex: "^@momentum/(extension|web)(/|$)",
   message:
@@ -134,7 +131,6 @@ export default defineConfig(
       ),
     },
   },
-  // Plain JavaScript for Node, where no type check knows the globals.
   {
     files: ["scripts/**"],
     languageOptions: {

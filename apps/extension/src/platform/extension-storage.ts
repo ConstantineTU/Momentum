@@ -1,7 +1,7 @@
 import type { StorageArea, StoragePort } from "@momentum/core";
 import { browser } from "wxt/browser";
 
-function createArea(name: "sync" | "local"): StorageArea {
+function createArea(name: keyof StoragePort): StorageArea {
   const area = browser.storage[name];
 
   return {

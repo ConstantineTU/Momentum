@@ -15,6 +15,26 @@ test("the demo is accessible and fits the screen", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("every button on a phone is big enough for a finger", async ({
+  isMobile,
+  page,
+}) => {
+  test.skip(!isMobile, "Buttons are smaller where there is a mouse.");
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+
+  const smallButtons = await page.getByRole("button").evaluateAll((buttons) =>
+    buttons
+      .map((button) => ({
+        name: button.getAttribute("aria-label"),
+        size: button.getBoundingClientRect(),
+      }))
+      .filter(({ size }) => size.width < 44 || size.height < 44)
+      .map(({ name }) => name),
+  );
+
+  expect(smallButtons).toEqual([]);
+});
+
 test("one click goes from an open panel to another one", async ({
   isMobile,
   page,

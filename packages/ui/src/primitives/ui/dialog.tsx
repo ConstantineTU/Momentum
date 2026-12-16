@@ -1,8 +1,7 @@
-import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils.ts";
-import { Button } from "./button.tsx";
+import { PanelClose } from "./panel-close.tsx";
 
 export const Dialog = DialogPrimitive.Root;
 
@@ -32,16 +31,7 @@ export function DialogContent({
         <div className="flex flex-col gap-4 overflow-y-auto p-6">
           {children}
         </div>
-        <DialogPrimitive.Close asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={closeLabel}
-            className="absolute top-4 right-4 sm:top-5 sm:right-5"
-          >
-            <XIcon />
-          </Button>
-        </DialogPrimitive.Close>
+        <PanelClose label={closeLabel} />
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );

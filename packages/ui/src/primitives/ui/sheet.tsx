@@ -1,8 +1,7 @@
-import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils.ts";
-import { Button } from "./button.tsx";
+import { PanelClose } from "./panel-close.tsx";
 
 export const Sheet = SheetPrimitive.Root;
 
@@ -39,16 +38,7 @@ export function SheetContent({
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
           {children}
         </div>
-        <SheetPrimitive.Close asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={closeLabel}
-            className="absolute top-4 right-4 sm:top-5 sm:right-5"
-          >
-            <XIcon />
-          </Button>
-        </SheetPrimitive.Close>
+        <PanelClose label={closeLabel} />
       </SheetPrimitive.Content>
     </SheetPrimitive.Portal>
   );

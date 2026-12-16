@@ -12,7 +12,8 @@ export function LocaleProvider({ children }: { readonly children: ReactNode }) {
   const [i18n] = useState(() => createI18n(locale));
 
   useEffect(() => {
-    void i18n.changeLanguage(locale);
+    // i18next redraws every string even when the language stays the same.
+    if (i18n.language !== locale) void i18n.changeLanguage(locale);
     document.documentElement.lang = locale;
   }, [i18n, locale]);
 

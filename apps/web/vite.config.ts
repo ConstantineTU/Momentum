@@ -23,7 +23,6 @@ const policyInPage = (): Plugin => ({
 });
 
 export default defineConfig({
-  // The address of the demo on GitHub Pages.
   base: "/Momentum/",
   plugins: [react(), tailwindcss(), policyInPage()],
 });

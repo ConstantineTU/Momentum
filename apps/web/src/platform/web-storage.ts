@@ -1,6 +1,6 @@
 import type { StorageArea, StorageEntries, StoragePort } from "@momentum/core";
 
-function createArea(name: "sync" | "local"): StorageArea {
+function createArea(name: keyof StoragePort): StorageArea {
   // The 2021 version keeps its own keys in the same localStorage.
   const prefix = `momentum:v1:${name}:`;
 
