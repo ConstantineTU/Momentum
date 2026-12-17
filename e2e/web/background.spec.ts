@@ -1,6 +1,6 @@
 import { goOnToTheFeed } from "../support/background.ts";
 import { test } from "../support/demo-test.ts";
-import { keepOwnPhotos } from "../support/photos.ts";
+import { findPhotosByTags, keepOwnPhotos } from "../support/photos.ts";
 
 test("the next visit has a photo of the feed", async ({ page }) => {
   await goOnToTheFeed(page);
@@ -8,4 +8,8 @@ test("the next visit has a photo of the feed", async ({ page }) => {
 
 test("own photos stay in the browser", async ({ page }) => {
   await keepOwnPhotos(page);
+});
+
+test("photos for the tags come from Openverse", async ({ page }) => {
+  await findPhotosByTags(page);
 });

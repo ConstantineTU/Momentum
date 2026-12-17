@@ -7,7 +7,7 @@ import {
   surfacesOver,
 } from "../support/background.ts";
 import { extensionUrl, test } from "../support/extension-test.ts";
-import { keepOwnPhotos } from "../support/photos.ts";
+import { findPhotosByTags, keepOwnPhotos } from "../support/photos.ts";
 
 test("the next tab has a photo of the feed", async ({ page }) => {
   await goOnToTheFeed(page);
@@ -38,6 +38,10 @@ test("a photo of the package stands in for pictures that do not come", async ({
 
 test("own photos stay in the browser", async ({ page }) => {
   await keepOwnPhotos(page);
+});
+
+test("photos for the tags come from Openverse", async ({ page }) => {
+  await findPhotosByTags(page);
 });
 
 const widestName = "W".repeat(40);

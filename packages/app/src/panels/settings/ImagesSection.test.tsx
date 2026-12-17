@@ -159,3 +159,77 @@ test("a browser that keeps no files says so before any are added", async () => {
   await openOwnPhotos();
   expect(screen.queryByText(english.notices.temporaryFiles)).toBeNull();
 });
+
+describe("photos by tags", () => {
+  const result = {
+    creator: "Anna",
+    creator_url: null,
+    license: "cc0",
+    license_version: "1.0",
+    license_url: "https://creativecommons.org/publicdomain/zero/1.0/",
+    foreign_landing_url: "https://example.com/photos/1",
+    url: "https://example.com/1.jpg",
+    width: 2048,
+    height: 1365,
+  };
+  const openTags = async () => {
+    const app = await renderInApp(<ImagesSection />);
+    await userEvent.click(screen.getByRole("radio", { name: "By tags" }));
+    return { ...app, tags: screen.getByRole("textbox", { name: "Tags" }) };
+  };
+  const answer = (accepted: boolean, results: object[] = []) => {
+    const request = vi.fn(async (address: string) => {
+      void address;
+      return { ok: accepted, json: async () => (accepted ? { results } : {}) };
+    });
+    vi.stubGlobal("fetch", request);
+    return request;
+  };
+  const expectMessage = (message: string) =>
+    waitFor(() => expect(screen.getByRole("status").textContent).toBe(message));
+
+  test("are looked for when the tags are complete", async () => {
+    const request = answer(true, [result, result]);
+    const { tags, storage } = await openTags();
+    await expectMessage(english.tags.none);
+    screen.getByText(english.tags.about);
+
+    await userEvent.type(tags, "mountains, lake");
+    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    // The service answers ten searches a day.
+    expect(request).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Enter}");
+
+    await expectMessage("Photos found: 2");
+    expect(request).toHaveBeenCalledOnce();
+    expect(request.mock.calls[0]![0]).toContain("q=mountains+lake&");
+    expect(await storage.sync.list("settings/openverse-tags")).toEqual({
+      [settings.openverseTags.key]: { schema: 1, data: "mountains, lake" },
+    });
+  });
+
+  test.each([
+    { outcome: "nothing", accepted: true, message: english.tags.nothing },
+    {
+      outcome: "no answer",
+      accepted: false,
+      message: english.tags.unavailable,
+    },
+  ])("$outcome is told under the field", async ({ accepted, message }) => {
+    answer(accepted);
+    const { tags } = await openTags();
+
+    await userEvent.type(tags, "qwertyzxcv{Enter}");
+
+    await expectMessage(message);
+  });
+
+  test("a search takes its time", async () => {
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    const { tags } = await openTags();
+
+    await userEvent.type(tags, "lake{Enter}");
+
+    await expectMessage(english.tags.searching);
+  });
+});

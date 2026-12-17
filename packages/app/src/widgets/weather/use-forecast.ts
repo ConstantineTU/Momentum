@@ -7,23 +7,14 @@ import {
   readForecast,
 } from "@momentum/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { fetchInTime } from "../../platform/fetch-in-time.ts";
 import { useCache } from "../../platform/PlatformProvider.tsx";
+import { useVisible } from "../../platform/use-visible.ts";
 import { useTime } from "../clock/use-time.ts";
 
 const knownForecastKey = (place: Place) => ["known forecast", place.id];
 const pauseAfterFailure = 60_000;
-
-function subscribeToVisibility(listener: () => void): () => void {
-  document.addEventListener("visibilitychange", listener);
-  return () => document.removeEventListener("visibilitychange", listener);
-}
-const useVisible = () =>
-  useSyncExternalStore(
-    subscribeToVisibility,
-    () => document.visibilityState === "visible",
-  );
 
 /** The last forecast for the place, from this tab or from any other one. */
 function useKnownForecast(place: Place) {

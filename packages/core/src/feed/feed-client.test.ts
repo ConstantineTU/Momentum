@@ -97,6 +97,18 @@ describe("the last good feed stays", () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
+  test("when another tab has got it during a failure", async () => {
+    const { local } = createMemoryStorage();
+    const failure = async () => {
+      await refreshFeed(local, answering(feedOf("new")), now);
+      return { ok: false, json: () => Promise.reject(new SyntaxError("<")) };
+    };
+
+    await refreshFeed(local, failure, now);
+
+    expect(authorOf(await readCachedFeed(local))).toBe("new");
+  });
+
   test("without a network, and the next tab asks again", async () => {
     const cache = await cacheWith(hoursAgo(7));
     const offline = () => Promise.reject(new TypeError("Failed to fetch"));

@@ -6,6 +6,11 @@ export {
 export { iconAddress, parseAddress, readableHost } from "./bookmarks/url.ts";
 export { readCachedFeed, refreshFeed } from "./feed/feed-client.ts";
 export type { Feed } from "./feed/feed-schema.ts";
+export {
+  type FoundPhotos,
+  readFoundPhotos,
+  searchPhotos,
+} from "./openverse/openverse.ts";
 export type { Photo } from "./photos/photo.ts";
 export {
   type TabChannel,
@@ -32,6 +37,7 @@ export {
   type Locale,
   localeSchema,
   maxNameLength,
+  maxTagsLength,
   type Place,
   settingRecords,
   settings,

@@ -17,23 +17,27 @@ export interface ShownPhoto {
   readonly url: string;
   /** Nobody has to be named for a photo of the user. */
   readonly credit: Photo | "own";
+  /** Openverse has to be named as well when it has found the photo. */
+  readonly isFound: boolean;
   /** The ID of an own photo, and the page that any other one is from. */
   readonly origin: string;
   /** What the arrows go round in, and where they go on from. */
-  readonly set: TimeOfDay | "own";
+  readonly set: string;
   readonly index: number;
 }
 
-/** Everything that the background can choose from. */
-export interface PhotoSources {
-  /** Come first. Empty as well when the user has chosen other photos. */
-  readonly ownPhotos: readonly StoredFile[];
-  readonly files: FileStore;
-  readonly feed: Feed | null;
+interface Candidate extends Pick<ShownPhoto, "credit" | "isFound" | "origin"> {
+  readonly open: () => Promise<{
+    readonly url: string;
+    /** In pixels. A narrower picture counts as none. */
+    readonly minWidth?: number;
+  }>;
 }
 
-interface Candidate extends Pick<ShownPhoto, "credit" | "origin"> {
-  readonly open: () => Promise<string>;
+export interface PhotoSet {
+  /** The arrows start anywhere when they come to a set with another name. */
+  readonly name: string;
+  readonly photos: readonly Candidate[];
 }
 
 /** The photos in the package, the last resort of every time of day. */
@@ -51,68 +55,86 @@ const bundledPhotos = (time: TimeOfDay): readonly Photo[] =>
     ],
   }));
 
-const published = (photo: Photo): Candidate => ({
+const chooseForWindow = (photo: Photo) =>
+  chooseImage(photo, {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    density: window.devicePixelRatio,
+  });
+
+const publishedPhoto = (photo: Photo): Candidate => ({
   credit: photo,
+  isFound: false,
   origin: photo.source,
-  open: async () =>
-    chooseImage(photo, {
-      width: window.innerWidth,
-      height: window.innerHeight,
-      density: window.devicePixelRatio,
-    }),
+  open: async () => ({ url: chooseForWindow(photo).url }),
 });
 
-const ownPhoto =
+export const foundPhoto = (photo: Photo): Candidate => ({
+  ...publishedPhoto(photo),
+  isFound: true,
+  async open() {
+    const { url, width } = chooseForWindow(photo);
+    // Some sites promise the original and send a preview.
+    return { url, minWidth: Math.min(width, 1920) };
+  },
+});
+
+export const ownPhoto =
   (files: FileStore) =>
   ({ id: fileId }: StoredFile): Candidate => ({
     credit: "own",
+    isFound: false,
     origin: fileId,
     // Fails for a photo that another tab has just deleted.
-    open: async () => URL.createObjectURL((await files.read(fileId))!),
+    open: async () => ({
+      url: URL.createObjectURL((await files.read(fileId))!),
+    }),
   });
 
-async function load({ open, ...candidate }: Candidate) {
-  const url = await open();
-  await loadImage(url, timeLimit);
-  return { ...candidate, url };
+/** Photos of the feed for a time of day, or those of the package. */
+const landscapes = (feed: Feed | null, time: TimeOfDay): PhotoSet => ({
+  name: time,
+  photos: (feed?.photos[time] ?? bundledPhotos(time)).map(publishedPhoto),
+});
+
+async function load({ open, ...photo }: Candidate) {
+  const { url, minWidth } = await open();
+  await loadImage(url, timeLimit, minWidth);
+  return { ...photo, url };
 }
 
 const random = (amount: number) => Math.floor(Math.random() * amount);
 
 /**
- * Finds the photo to show now and loads it. The arrows go round within the own
- * photos or within a time of day; another set starts anywhere. A picture that
- * does not come gives way to the one after it, and that one to a photo of the
- * package.
+ * Finds the photo to show now and loads it: one of those that the user has
+ * chosen, or a landscape for the time of day when there are none. The arrows go
+ * round within such a set. A picture that does not come gives way to the one
+ * after it, and that one to a photo of the package.
  */
 export async function findPhoto(
-  { ownPhotos, files, feed }: PhotoSources,
+  chosen: PhotoSet,
+  feed: Feed | null,
   last: ShownPhoto | undefined,
   step: 1 | -1,
 ): Promise<ShownPhoto> {
   const time = timeOfDay(new Date());
-  const set = ownPhotos.length > 0 ? "own" : time;
-  const candidates =
-    set === "own"
-      ? ownPhotos.map(ownPhoto(files))
-      : (feed?.photos[time] ?? bundledPhotos(time)).map(published);
-  const start =
-    last?.set === set ? last.index + step : random(candidates.length);
+  const { name: set, photos } =
+    chosen.photos.length > 0 ? chosen : landscapes(feed, time);
+  const start = last?.set === set ? last.index + step : random(photos.length);
   const [first, second] = [start, start + step].map(
-    (index) =>
-      ((index % candidates.length) + candidates.length) % candidates.length,
+    (index) => ((index % photos.length) + photos.length) % photos.length,
   ) as [number, number];
 
   for (const index of [first, second]) {
-    const photo = await load(candidates[index]!).catch(() => null);
+    const photo = await load(photos[index]!).catch(() => null);
     if (photo) return { ...photo, set, index };
   }
 
   const spares = bundledPhotos(time)
-    .map(published)
+    .map(publishedPhoto)
     .filter(({ origin }) => origin !== last?.origin);
   const { open, ...spare } = spares[random(spares.length)]!;
-  const url = await open();
+  const { url } = await open();
   await loadImage(url, timeLimit).catch(() => {});
   return { ...spare, url, set, index: second };
 }

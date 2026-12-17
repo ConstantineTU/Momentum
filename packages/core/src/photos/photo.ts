@@ -16,35 +16,47 @@ const address = (hostname: RegExp) => z.url({ protocol: /^https$/, hostname });
  * A photo of somebody else with all that has to stand next to it. Its links are
  * data from outside, so each of them can lead only where such a link belongs.
  */
-export const photoSchema = z.object({
-  author: z.object({
-    name: z
-      .string()
-      .transform(cleanCredit)
-      .pipe(z.string().min(1).max(maxCreditLength)),
-    url: address(
-      /^(?:[a-z-]+\.)?(?:wikimedia|wikidata|wikipedia)\.org$/,
-    ).optional(),
-  }),
-  license: z.object({
-    name: z.string().min(1),
-    url: address(/^creativecommons\.org$/),
-  }),
-  /** The page that tells more about the photo. */
-  source: address(/^commons\.wikimedia\.org$/),
-  // The size of the original. Its shape tells which copy fills a screen.
-  width: z.int().positive(),
-  height: z.int().positive(),
-  /** The same picture in several widths, the smallest first. */
-  images: z
-    .array(
-      z.object({
-        width: z.int().positive(),
-        // Wikimedia has moved its thumbnails from one of these hosts to
-        // another before.
-        url: address(/^[a-z-]+\.wikimedia\.org$/),
-      }),
-    )
-    .min(1),
+const photoFrom = (hosts: {
+  readonly author: RegExp;
+  readonly source: RegExp;
+  readonly image: RegExp;
+}) =>
+  z.object({
+    author: z.object({
+      name: z
+        .string()
+        .transform(cleanCredit)
+        .pipe(z.string().min(1).max(maxCreditLength)),
+      url: address(hosts.author).optional(),
+    }),
+    license: z.object({
+      name: z.string().min(1),
+      url: address(/^creativecommons\.org$/),
+    }),
+    /** The page that tells more about the photo. */
+    source: address(hosts.source),
+    // The size of the original. Its shape tells which copy fills a screen.
+    width: z.int().positive(),
+    height: z.int().positive(),
+    /** The same picture in several widths, the smallest first. */
+    images: z
+      .array(z.object({ width: z.int().positive(), url: address(hosts.image) }))
+      .min(1),
+  });
+
+/** A photo of Wikimedia Commons. */
+export const photoSchema = photoFrom({
+  author: /^(?:[a-z-]+\.)?(?:wikimedia|wikidata|wikipedia)\.org$/,
+  source: /^commons\.wikimedia\.org$/,
+  // Wikimedia has moved its thumbnails from one of these hosts to another
+  // before.
+  image: /^[a-z-]+\.wikimedia\.org$/,
 });
 export type Photo = z.infer<typeof photoSchema>;
+
+/** A photo that a search has found at one of the many sites it looks at. */
+export const foundPhotoSchema = photoFrom({
+  author: z.regexes.domain,
+  source: z.regexes.domain,
+  image: z.regexes.domain,
+});

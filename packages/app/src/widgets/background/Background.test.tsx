@@ -62,12 +62,14 @@ const cachedFeed = {
 let pictures: "arrive" | "fail" | "hang";
 const asked: string[] = [];
 class FakeImage {
+  naturalWidth = 1920;
   onload = () => {};
   onerror = () => {};
   readonly decode = () => Promise.resolve();
   set src(url: string) {
-    if (!url) return;
     asked.push(url);
+    // A site that promised more.
+    if (url.includes("preview")) this.naturalWidth = 1024;
     if (!url.includes("wikimedia") || pictures === "arrive") {
       queueMicrotask(() => this.onload());
     } else if (pictures === "fail") {
@@ -411,5 +413,164 @@ describe("own photos", () => {
     fireEvent.animationEnd([...document.querySelectorAll("img")].at(-1)!);
 
     expect(revoke.mock.calls).toEqual([["blob:one"]]);
+  });
+});
+
+test("a page of landscapes does not even look for found photos", async () => {
+  const storage = createMemoryStorage();
+  const read = vi.spyOn(storage.local, "read");
+  await renderInApp(<Background />, { storage, storedLocally: cachedFeed });
+  await waitFor(() => expect(author()).toMatch(/^afternoon/));
+  await settle();
+
+  expect(read.mock.calls.flat(2)).not.toContain("cache/openverse");
+});
+
+describe("photos for the tags", () => {
+  const withTags = (tags: string) => ({
+    [settings.backgroundSource.key]: { schema: 1, data: "openverse" },
+    [settings.openverseTags.key]: { schema: 1, data: tags },
+  });
+  const result = (name: string) => ({
+    creator: name,
+    creator_url: `https://www.flickr.com/people/${name}`,
+    license: "by",
+    license_version: "2.0",
+    license_url: "https://creativecommons.org/licenses/by/2.0/",
+    foreign_landing_url: `https://www.flickr.com/photos/${name}`,
+    url: `https://live.staticflickr.com/${name}.jpg`,
+    width: 2048,
+    height: 1365,
+  });
+  /** Openverse, as long as it answers. */
+  const answer = (...names: string[]) => {
+    const request = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ results: names.map(result) }),
+    }));
+    vi.stubGlobal("fetch", request);
+    return request;
+  };
+  const open = (
+    tags: string,
+    options: Parameters<typeof renderInApp>[1] = {},
+  ) =>
+    renderInApp(<Background />, {
+      stored: withTags(tags),
+      storedLocally: cachedFeed,
+      ...options,
+    });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("name the author, the licence, the site and Openverse", async () => {
+    answer("anna");
+    startAt(0, 1);
+    await open("lake");
+    await waitFor(() => expect(author()).toBe("anna"));
+
+    const links = screen
+      .getAllByRole<HTMLAnchorElement>("link")
+      .map(({ href, textContent }) => ({ href, text: textContent }));
+    const { creator_url, license_url, foreign_landing_url } = result("anna");
+    expect(links).toEqual([
+      { href: creator_url, text: "anna" },
+      { href: license_url, text: "CC BY 2.0" },
+      { href: foreign_landing_url, text: "flickr.com" },
+      { href: "https://openverse.org/", text: "Openverse" },
+    ]);
+    screen.getByText(/found with/);
+  });
+
+  test("are asked for once, and are there for the next tab", async () => {
+    const request = answer("anna", "boris");
+    const storage = createMemoryStorage();
+    startAt(0, 2);
+    await open("lake", { storage });
+    await waitFor(() => expect(author()).toBe("anna"));
+    await user().click(arrow("Next photo"));
+    await waitFor(() => expect(author()).toBe("boris"));
+
+    cleanup();
+    asked.length = 0;
+    const { read } = storage.local;
+    vi.spyOn(storage.local, "read").mockImplementation(async (keys) => {
+      if (keys.includes("cache/openverse")) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return read(keys);
+    });
+    await renderInApp(<Background />, { storage });
+    await waitFor(() => expect(author()).toBe("anna"));
+
+    expect(request).toHaveBeenCalledOnce();
+    // No landscape on the way to it.
+    expect(asked).toEqual([result("anna").url]);
+  });
+
+  test("change with the tags, and start anywhere again", async () => {
+    answer("anna", "boris");
+    startAt(0, 2);
+    const app = await open("lake");
+    await waitFor(() => expect(author()).toBe("anna"));
+    await user().click(arrow("Next photo"));
+    await waitFor(() => expect(author()).toBe("boris"));
+
+    answer("clara", "dora");
+    await act(() => app.settings.save(settings.openverseTags, "sea"));
+
+    await waitFor(() => expect(author()).toBe("clara"));
+  });
+
+  test("leave out a picture that is smaller than promised", async () => {
+    answer("preview", "anna");
+    startAt(0, 2);
+    await open("lake");
+    await waitFor(() => expect(author()).toBe("anna"));
+    expect(asked).toContain(result("preview").url);
+  });
+
+  test.each([
+    { reason: "there are no tags", tags: "", requests: 0 },
+    { reason: "nothing has been found", tags: "qwertyzxcv", requests: 2 },
+  ])("leave landscapes when $reason", async ({ tags, requests }) => {
+    const request = answer();
+    startAt(0, 3);
+    await open(tags);
+
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    await settle();
+    expect(request).toHaveBeenCalledTimes(requests);
+    expect(author()).toBe("afternoon 1");
+  });
+
+  test("are asked for by the tab that the user can see", async () => {
+    const request = answer("anna");
+    const visibility = vi.spyOn(document, "visibilityState", "get");
+    visibility.mockReturnValue("hidden");
+    await open("lake");
+    await waitFor(() => expect(author()).toMatch(/^afternoon/));
+    await settle();
+    expect(request).not.toHaveBeenCalled();
+
+    visibility.mockReturnValue("visible");
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+
+    await waitFor(() => expect(author()).toBe("anna"));
+  });
+
+  test("wait for a network before they are asked for", async () => {
+    const request = answer("anna");
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    startAt(0, 3);
+    const { storage } = await open("lake");
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    await settle();
+    expect(request).not.toHaveBeenCalled();
+    expect(await storage.local.list("cache/openverse")).toEqual({});
+
+    act(() => void window.dispatchEvent(new Event("online")));
+
+    await waitFor(() => expect(author()).toBe("anna"));
   });
 });

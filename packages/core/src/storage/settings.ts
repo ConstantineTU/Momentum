@@ -22,6 +22,8 @@ export const localeSchema = z.enum(["en", "ru"]);
 export type Locale = z.infer<typeof localeSchema>;
 
 export const maxNameLength = 40;
+/** Openverse takes no more. */
+export const maxTagsLength = 200;
 
 const placeSchema = z.object({
   id: z.int(),
@@ -40,7 +42,7 @@ export const settings = {
     z.enum(["feed", "own-photos", "openverse"]),
     "feed",
   ),
-  openverseTags: setting("openverse-tags", z.string().max(200), ""),
+  openverseTags: setting("openverse-tags", z.string().max(maxTagsLength), ""),
   name: setting("name", z.string().max(maxNameLength), ""),
   weatherPlace: setting("weather-place", placeSchema, defaultPlace),
 };

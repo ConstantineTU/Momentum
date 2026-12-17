@@ -36,7 +36,7 @@ export function Background() {
             <Icon />
           </Button>
         ))}
-        {shown && <Attribution credit={shown.credit} />}
+        {shown && <Attribution {...shown} />}
       </div>
     </>
   );

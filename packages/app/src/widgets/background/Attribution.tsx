@@ -2,9 +2,13 @@ import type { Photo } from "@momentum/core";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "../../components/ExternalLink.tsx";
+import type { ShownPhoto } from "./find-photo.ts";
 
-/** Says who made the photo. It needs no more than that if the user did. */
-export function Attribution({ credit }: { readonly credit: Photo | "own" }) {
+/** Says who made the photo, and all that has to be said with it. */
+export function Attribution({
+  credit,
+  isFound,
+}: Pick<ShownPhoto, "credit" | "isFound">) {
   const [translate] = useTranslation();
 
   return (
@@ -15,18 +19,28 @@ export function Attribution({ credit }: { readonly credit: Photo | "own" }) {
         {credit === "own" ? (
           translate("background.own")
         ) : (
-          <PublishedCredit photo={credit} />
+          <PublishedCredit photo={credit} isFound={isFound} />
         )}
       </p>
     </div>
   );
 }
 
+/** "Wikimedia Commons", or "flickr.com" for any other site. */
+function siteName(address: string): string {
+  const { hostname } = new URL(address);
+  return hostname === "commons.wikimedia.org"
+    ? "Wikimedia Commons"
+    : hostname.replace(/^www\./, "");
+}
+
 /** Who made the photo, what one may do with it, and where it is from. */
 function PublishedCredit({
   photo: { author, license, source },
+  isFound,
 }: {
   readonly photo: Photo;
+  readonly isFound: boolean;
 }) {
   const [translate] = useTranslation();
 
@@ -49,8 +63,17 @@ function PublishedCredit({
       </Credit>
       {" · "}
       <Credit href={source} lang="en">
-        Wikimedia Commons
+        {siteName(source)}
       </Credit>
+      {isFound && (
+        <>
+          {" · "}
+          {translate("background.found")}{" "}
+          <Credit href="https://openverse.org/" lang="en">
+            Openverse
+          </Credit>
+        </>
+      )}
     </>
   );
 }

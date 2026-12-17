@@ -1,19 +1,16 @@
 import { createHash } from "node:crypto";
-import { type Photo, photoSchema } from "@momentum/core/feed";
+import {
+  fillsScreen,
+  type Photo,
+  photoSchema,
+  wikimediaCopies,
+} from "@momentum/core/feed";
 import { isUnwanted } from "./categories.ts";
 import type { CommonsFile } from "./commons-client.ts";
 import { findAuthorPage, readText } from "./credits.ts";
 import { findLicense } from "./licenses.ts";
 
-/** Widths that Wikimedia keeps ready; it refuses all others. */
-const widths = [1280, 1920, 3840];
 const twoWeeks = 14 * 86_400_000;
-
-/** Fills a screen: wide enough, and neither a square nor a panorama. */
-function fillsScreen({ mime, width, height }: CommonsFile): boolean {
-  const ratio = width / height;
-  return mime === "image/jpeg" && width > 1920 && ratio >= 1.3 && ratio <= 2.4;
-}
 
 const isPraised = ({ assessments }: CommonsFile): boolean =>
   ["featured", "quality", "valued"].some((name) => assessments.includes(name));
@@ -36,6 +33,7 @@ const pageOf = (title: string): string =>
 export function toPhoto(file: CommonsFile, day: Date): Photo | null {
   const name = readText(file.attribution) || readText(file.artist);
   const usable =
+    file.mime === "image/jpeg" &&
     fillsScreen(file) &&
     isPraised(file) &&
     isSettled(file, day) &&
@@ -49,12 +47,9 @@ export function toPhoto(file: CommonsFile, day: Date): Photo | null {
     source: pageOf(file.title),
     width: file.width,
     height: file.height,
-    images: widths
-      .filter((width) => width < file.width)
-      .map((width) => ({
-        width,
-        url: file.thumbnail.replace("/1920px-", `/${width}px-`),
-      })),
+    images: wikimediaCopies(file.width, (width) =>
+      file.thumbnail.replace("/1920px-", `/${width}px-`),
+    ),
   };
   // Turns down what a client would turn down, such as a credit without end.
   return photoSchema.safeParse(photo).data ?? null;

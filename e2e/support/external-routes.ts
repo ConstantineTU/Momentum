@@ -7,6 +7,7 @@ import minskInEnglish from "../fixtures/open-meteo/place-minsk-en.json" with { t
 import searchBrest from "../fixtures/open-meteo/search-brest-en.json" with { type: "json" };
 import searchMinskInRussian from "../fixtures/open-meteo/search-minsk-ru.json" with { type: "json" };
 import searchNothing from "../fixtures/open-meteo/search-nothing.json" with { type: "json" };
+import mountainLakes from "../fixtures/openverse/search-mountains-lake.json" with { type: "json" };
 
 /** For any city but Minsk, so that a test can tell which one it sees. */
 const warmerForecast = {
@@ -31,7 +32,7 @@ function openMeteoAnswer({ pathname, searchParams }: URL): unknown {
   }
 }
 
-/** Stands in for every photo of the feed. */
+/** Stands in for every photo of somebody else. */
 const picture = join(
   import.meta.dirname,
   "../../packages/app/src/assets/backgrounds/mount-fuji.webp",
@@ -54,7 +55,11 @@ export async function answerExternalRequests(
     "https://constantinetu.github.io/Momentum/feed/v1/feed.json",
     (route) => route.fulfill({ json: feed }),
   );
-  await context.route("https://thumb.wikimedia.org/**", (route) =>
+  await context.route(
+    /^https:\/\/api\.openverse\.org\/v1\/images\/\?q=mountains\+lake&/,
+    (route) => route.fulfill({ json: mountainLakes }),
+  );
+  await context.route(/^https:\/\/(?:thumb\.wikimedia|pd\.w)\.org\//, (route) =>
     route.fulfill({ path: picture }),
   );
 }

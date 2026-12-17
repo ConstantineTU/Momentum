@@ -45,13 +45,13 @@ export async function refreshFeed(
   if (age >= 0 && age < pause) return;
 
   const answer = await fetch(feedAddress);
-  // A page about an error is no feed either.
-  const body = await answer.json().catch(() => null);
+  // A page about an error is no feed either. Another tab may have had more luck
+  // in the meantime.
+  const feed =
+    readFeed(await answer.json().catch(() => null)) ??
+    (await readCache(cache))?.feed ??
+    null;
   await cache.write({
-    [feedCacheKey]: {
-      address: feedAddress,
-      checkedAt: now.getTime(),
-      feed: readFeed(body) ?? known?.feed ?? null,
-    },
+    [feedCacheKey]: { address: feedAddress, checkedAt: now.getTime(), feed },
   });
 }

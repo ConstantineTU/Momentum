@@ -34,14 +34,14 @@ const shownSize = (page: Page) =>
     return picture && `${picture.naturalWidth} x ${picture.naturalHeight}`;
   });
 
-async function openOwnPhotos(page: Page) {
+async function openBackgroundSettings(page: Page) {
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("tab", { name: "Background" }).click();
 }
 
 export async function keepOwnPhotos(page: Page): Promise<void> {
   const largePhoto = await takeLargePhoto(page);
-  await openOwnPhotos(page);
+  await openBackgroundSettings(page);
   await page.getByRole("radio", { name: "My photos" }).check();
   const field = page.locator("input[type=file]");
 
@@ -67,10 +67,28 @@ export async function keepOwnPhotos(page: Page): Promise<void> {
   await expect(page.getByText("Your photo")).toBeVisible();
   expect(await shownPicture(page)).toMatch(/^blob:/);
 
-  await openOwnPhotos(page);
+  await openBackgroundSettings(page);
   await page.getByRole("button", { name: "Delete: large.jpg" }).click();
   await expect.poll(() => shownSize(page)).toMatch(/^1920 x/);
   await page.getByRole("button", { name: "Delete: matterhorn.webp" }).click();
   await expect(page.getByText(/There are no photos yet/)).toBeVisible();
   await expect.poll(() => shownPicture(page)).not.toMatch(/^blob:/);
+}
+
+export async function findPhotosByTags(page: Page): Promise<void> {
+  await openBackgroundSettings(page);
+  await page.getByRole("radio", { name: "By tags" }).check();
+  const tags = page.getByRole("textbox", { name: "Tags" });
+  await tags.fill("Mountains, lake");
+  await tags.press("Enter");
+
+  await expect(page.getByText("Photos found: 3")).toBeVisible();
+  await expect
+    .poll(() => shownPicture(page))
+    .toMatch(/^https:\/\/pd\.w\.org\//);
+  await expectAccessible(page);
+
+  await page.reload();
+  await expect(page.getByText(/found with Openverse/)).toBeVisible();
+  expect(await shownPicture(page)).toMatch(/^https:\/\/pd\.w\.org\//);
 }

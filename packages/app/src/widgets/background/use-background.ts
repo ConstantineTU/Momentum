@@ -7,7 +7,14 @@ import {
   useFiles,
   useSetting,
 } from "../../platform/PlatformProvider.tsx";
-import { findPhoto, type ShownPhoto } from "./find-photo.ts";
+import {
+  findPhoto,
+  foundPhoto,
+  ownPhoto,
+  type PhotoSet,
+  type ShownPhoto,
+} from "./find-photo.ts";
+import { useFoundPhotos } from "./use-found-photos.ts";
 import { useOwnPhotos } from "./use-own-photos.ts";
 
 /** The feed as it was when this tab opened. A newer one is for the next tab. */
@@ -30,6 +37,32 @@ function useFeed() {
   return feed;
 }
 
+/** The photos that the user has chosen, as far as there are any. */
+function useChosenPhotos(): PhotoSet & { readonly isPending: boolean } {
+  const files = useFiles();
+  const source = useSetting(settings.backgroundSource);
+  const tags = useSetting(settings.openverseTags);
+  const own = useOwnPhotos({ enabled: source === "own-photos" });
+  const found = useFoundPhotos(source === "openverse" ? tags : "");
+
+  switch (source) {
+    case "feed":
+      return { name: source, photos: [], isPending: false };
+    case "own-photos":
+      return {
+        name: source,
+        photos: (own.data ?? []).map(ownPhoto(files)),
+        isPending: own.isPending,
+      };
+    case "openverse":
+      return {
+        name: `${source} ${tags}`,
+        photos: found.photos.map(foundPhoto),
+        isPending: found.isPending,
+      };
+  }
+}
+
 interface Turns {
   readonly count: number;
   readonly step: 1 | -1;
@@ -42,23 +75,17 @@ export function useBackground(): {
   readonly loading: boolean;
   readonly turn: (step: 1 | -1) => void;
 } {
-  const files = useFiles();
   const feed = useFeed();
-  const ownWanted = useSetting(settings.backgroundSource) === "own-photos";
-  const own = useOwnPhotos({ enabled: ownWanted });
-  // Until the user has added one, the page shows the feed.
-  const ownPhotos = (ownWanted && own.data) || [];
-
+  const chosen = useChosenPhotos();
   const [turns, setTurns] = useState<Turns>({ count: 0, step: 1 });
   const photo = useQuery({
-    queryKey: ["background", ownPhotos.length > 0, turns.count],
-    queryFn: () =>
-      findPhoto(
-        { ownPhotos, files, feed: feed.data ?? null },
-        turns.from,
-        turns.step,
-      ),
-    enabled: !feed.isPending && !(ownWanted && own.isPending),
+    queryKey: [
+      "background",
+      chosen.photos.length > 0 && chosen.name,
+      turns.count,
+    ],
+    queryFn: () => findPhoto(chosen, feed.data ?? null, turns.from, turns.step),
+    enabled: !feed.isPending && !chosen.isPending,
     placeholderData: keepPreviousData,
     staleTime: Infinity,
     // The address of an own photo ends with its picture.
@@ -72,8 +99,8 @@ export function useBackground(): {
 
   const isDeleted =
     shown?.credit === "own" &&
-    ownPhotos.length > 0 &&
-    !ownPhotos.some((file) => file.id === shown.origin);
+    shown.set === chosen.name &&
+    !chosen.photos.some(({ origin }) => origin === shown.origin);
   if (isDeleted && !loading) turn(1);
 
   return { shown, loading, turn };
