@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
+import { addBookmark, openLinks } from "../support/bookmarks.ts";
 import { test } from "../support/demo-test.ts";
 
 const storeSetting = (page: Page, name: string, data: unknown) =>
@@ -71,28 +72,36 @@ test("every control on a phone is big enough for a finger", async ({
   page,
 }) => {
   test.skip(!isMobile, "Controls are smaller where there is a mouse.");
-  const expectBigControls = async () => {
-    const controls = page
+  const smallControls = () =>
+    page
       .getByRole("button")
       .or(page.getByRole("textbox"))
-      .or(page.getByRole("tab"));
-    const smallControls = await controls.evaluateAll((elements) =>
-      elements
-        .map((element) => ({
-          name: element.getAttribute("aria-label") ?? element.textContent,
-          size: element.getBoundingClientRect(),
-        }))
-        .filter(({ size }) => size.width < 44 || size.height < 44)
-        .map(({ name }) => name),
-    );
-    expect(smallControls).toEqual([]);
-  };
+      .or(page.getByRole("tab"))
+      .evaluateAll((controls) =>
+        controls
+          .map((control) => ({
+            name: control.getAttribute("aria-label") ?? control.textContent,
+            size: control.getBoundingClientRect(),
+          }))
+          .filter(({ size }) => size.width < 44 || size.height < 44)
+          .map(({ name }) => name),
+      );
+  // A menu is smaller while it opens.
+  const expectBigControls = () => expect.poll(smallControls).toEqual([]);
+
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
   await expectBigControls();
 
   await addTask(page, "Buy milk");
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(page.getByRole("button", { name: "All tasks" })).toBeVisible();
+  await expectBigControls();
+
+  await page.reload();
+  await openLinks(page);
+  await addBookmark(page, "example.com");
+  await expect(page.getByRole("link", { name: "example.com" })).toBeVisible();
+  await page.getByRole("button", { name: "New bookmark" }).click();
   await expectBigControls();
 });
 

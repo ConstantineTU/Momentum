@@ -1,5 +1,33 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`bookmarks/ keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "address": {
+      "format": "uri",
+      "type": "string",
+    },
+    "createdAt": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer",
+    },
+    "title": {
+      "maxLength": 50,
+      "type": "string",
+    },
+  },
+  "required": [
+    "title",
+    "address",
+    "createdAt",
+  ],
+  "type": "object",
+}
+`;
+
 exports[`settings/background-source keeps its stored format > schema 1 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",

@@ -1,8 +1,8 @@
 import {
+  byAge,
   maxTodoLength,
   newTodo,
-  sortTodos,
-  type TodoItem,
+  type Todo,
   todos,
 } from "@momentum/core";
 import {
@@ -19,7 +19,10 @@ import {
 import { Trash2Icon } from "lucide-react";
 import { type SubmitEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { focusNextItem } from "../../components/focus-next-item.ts";
 import { useItems, useLocalData } from "../../platform/PlatformProvider.tsx";
+
+type TodoItem = Todo & { readonly id: string };
 
 const tabs = [
   { name: "active", done: false },
@@ -29,7 +32,8 @@ const tabs = [
 export function TodoPanel() {
   const [translate] = useTranslation();
   const items = useItems(todos);
-  const all = useMemo(() => sortTodos(items), [items]);
+  // The newest task is right under the field that added it.
+  const all = useMemo(() => byAge(items).reverse(), [items]);
   const ofTab = (done: boolean) => all.filter((todo) => todo.done === done);
 
   return (
@@ -85,13 +89,6 @@ function NewTodo() {
   );
 }
 
-/** Keeps the keyboard in the list when the task with the focus goes away. */
-function focusNextTodo(control: HTMLElement): void {
-  const todo = control.closest("li");
-  const next = todo?.nextElementSibling ?? todo?.previousElementSibling;
-  next?.querySelector("input")?.focus();
-}
-
 function TodoList({
   all,
   done,
@@ -132,7 +129,7 @@ function TodoList({
               className="size-5 shrink-0 accent-primary"
               checked={todo.done}
               onChange={({ currentTarget }) => {
-                focusNextTodo(currentTarget);
+                focusNextItem(currentTarget);
                 setLeaving((current) => [...current, todoId]);
                 void localData.saveItem(todos, todoId, {
                   ...todo,
@@ -150,9 +147,9 @@ function TodoList({
             variant="ghost"
             size="icon"
             className="text-muted-foreground hover:text-foreground"
-            aria-label={translate("todolist.delete", { text: todo.text })}
+            aria-label={translate("delete", { name: todo.text })}
             onClick={({ currentTarget }) => {
-              focusNextTodo(currentTarget);
+              focusNextItem(currentTarget);
               void localData.removeItems(todos, [todoId]);
             }}
           >

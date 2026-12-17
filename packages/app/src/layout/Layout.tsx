@@ -2,6 +2,7 @@ import { SettingsIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NoticeBar } from "../notices/NoticeBar.tsx";
 import { Panel } from "../panels/PanelHost.tsx";
+import { LinksPanel } from "../widgets/bookmarks/LinksPanel.tsx";
 import type { WidgetDefinition } from "../widgets/registry.ts";
 import { Credits } from "./Credits.tsx";
 import { WidgetArea } from "./WidgetArea.tsx";
@@ -26,7 +27,9 @@ export function Layout({
             place="header-start"
             className="sm:justify-self-start"
           />
-          <Panel title={translate("panels.links")} side="top" />
+          <Panel title={translate("panels.links")} side="top">
+            <LinksPanel />
+          </Panel>
           <WidgetArea
             widgets={widgets}
             place="header-end"

@@ -1,3 +1,9 @@
+export {
+  type Bookmark,
+  bookmarks,
+  maxBookmarkTitleLength,
+} from "./bookmarks/bookmarks.ts";
+export { iconAddress, parseAddress, readableHost } from "./bookmarks/url.ts";
 export type {
   StorageArea,
   StorageChange,
@@ -5,6 +11,7 @@ export type {
   StoragePort,
 } from "./ports/storage.ts";
 export { pickQuote } from "./quotes/quotes.ts";
+export { byAge } from "./storage/by-age.ts";
 export { localRecords } from "./storage/local-records.ts";
 export {
   type Locale,
@@ -25,11 +32,4 @@ export {
 } from "./storage/store.ts";
 export { formatDate, formatTime } from "./time/format.ts";
 export { type TimeOfDay, timeOfDay } from "./time/time-of-day.ts";
-export {
-  maxTodoLength,
-  newTodo,
-  sortTodos,
-  type Todo,
-  type TodoItem,
-  todos,
-} from "./todos/todos.ts";
+export { maxTodoLength, newTodo, type Todo, todos } from "./todos/todos.ts";

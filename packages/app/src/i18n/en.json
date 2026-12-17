@@ -22,11 +22,18 @@
     "done": "Done",
     "new": "New task",
     "empty": "No tasks here",
-    "delete": "Delete: {{text}}",
     "clear": "Clear",
     "clearDone": "Done tasks",
     "clearAll": "All tasks"
   },
+  "links": {
+    "new": "New bookmark",
+    "title": "Title (optional)",
+    "address": "Address",
+    "badAddress": "This is not a web address. Try one like example.com.",
+    "save": "Save"
+  },
+  "delete": "Delete: {{name}}",
   "credits": {
     "source": "Source on GitHub",
     "origin": "Started at RS School in 2021"
@@ -53,6 +60,7 @@
     "name": "your name",
     "weather-place": "city for the weather",
     "widgets": "visible widgets",
-    "todos": "tasks"
+    "todos": "tasks",
+    "bookmarks": "bookmarks"
   }
 }

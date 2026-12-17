@@ -24,15 +24,3 @@ export function newTodo(text: string, now: Date): Todo | null {
     ? { text: trimmed, done: false, createdAt: now.getTime() }
     : null;
 }
-
-export interface TodoItem extends Todo {
-  readonly id: string;
-}
-
-/** The tasks of both lists, the newest first. */
-export const sortTodos = (
-  items: ReadonlyMap<string, Todo>,
-): readonly TodoItem[] =>
-  [...items]
-    .map(([todoId, todo]) => ({ ...todo, id: todoId }))
-    .sort((left, right) => right.createdAt - left.createdAt);
