@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { NoticeBar } from "../notices/NoticeBar.tsx";
 import { Panel } from "../panels/PanelHost.tsx";
 import { SettingsPanel } from "../panels/settings/SettingsPanel.tsx";
+import { useShell } from "../platform/PlatformProvider.tsx";
 import { LinksPanel } from "../widgets/bookmarks/LinksPanel.tsx";
 import type { WidgetDefinition } from "../widgets/registry.ts";
 import { Credits } from "./Credits.tsx";
@@ -15,13 +16,14 @@ export function Layout({
   readonly widgets: readonly WidgetDefinition[];
 }) {
   const [translate] = useTranslation();
+  const { notice } = useShell();
 
   return (
     // Equal rows above and below keep the clock in the middle, whatever the
     // quote takes up. A phone has no room for that.
     <div className="flex min-h-dvh flex-col p-4 sm:grid sm:grid-rows-[1fr_auto_1fr] sm:p-6">
       <div>
-        <NoticeBar className="not-empty:mb-6" />
+        <NoticeBar notice={notice} className="not-empty:mb-6" />
         <header className="grid justify-items-center gap-4 sm:grid-cols-3 sm:items-start">
           <WidgetArea
             widgets={widgets}

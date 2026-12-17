@@ -100,10 +100,9 @@ test("a refused write is named until the next one succeeds", async () => {
   expect(messages()).toEqual([]);
 });
 
-test("the notice of the shell comes last", async () => {
-  await renderInApp(<NoticeBar />, {
+test("the notice of the page comes last", async () => {
+  await renderInApp(<NoticeBar notice={<b>This is a demo</b>} />, {
     stored: newerLanguage,
-    shell: { notice: <b>This is a demo</b> },
   });
 
   expect(messages()).toEqual([

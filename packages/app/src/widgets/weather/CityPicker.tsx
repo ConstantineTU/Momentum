@@ -3,6 +3,7 @@ import {
   findPlaces,
   type Place,
   type PlaceSuggestion,
+  recordValue,
   settings,
 } from "@momentum/core";
 import {
@@ -21,6 +22,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocale } from "../../i18n/use-locale.ts";
 import { useSettings } from "../../platform/PlatformProvider.tsx";
+import { fetchInTime } from "./fetch-in-time.ts";
 
 export function CityPicker({ place }: { readonly place: Place }) {
   const [translate] = useTranslation();
@@ -65,8 +67,7 @@ function CitySearch({ onChosen }: { readonly onChosen: () => void }) {
 
   const search = useQuery({
     queryKey: ["places", locale, wanted],
-    queryFn: ({ signal }) =>
-      findPlaces(wanted, locale, (address) => fetch(address, { signal })),
+    queryFn: ({ signal }) => findPlaces(wanted, locale, fetchInTime(signal)),
     enabled: wanted !== "",
     staleTime: Infinity,
   });
@@ -76,8 +77,12 @@ function CitySearch({ onChosen }: { readonly onChosen: () => void }) {
 
   const choose = async (suggestion: PlaceSuggestion) => {
     onChosen();
-    const place = await completePlace(suggestion, fetch);
-    await store.save(settings.weatherPlace, place);
+    await store.save(settings.weatherPlace, suggestion.place);
+
+    const place = await completePlace(suggestion, fetchInTime());
+    // Another place may have been chosen by now, in any of the tabs.
+    const current = recordValue(store.getState(), settings.weatherPlace);
+    if (current.id === place.id) await store.save(settings.weatherPlace, place);
   };
 
   const problem =
@@ -97,6 +102,7 @@ function CitySearch({ onChosen }: { readonly onChosen: () => void }) {
           if (key !== "Enter") return;
           setNothingTyped(name === "");
           setWanted(name);
+          if (upToDate && search.isError) void search.refetch();
         }}
         placeholder={translate("weather.enterCity")}
         aria-expanded={places.length > 0}
@@ -105,8 +111,8 @@ function CitySearch({ onChosen }: { readonly onChosen: () => void }) {
       <CommandList label={translate("weather.places")}>
         {places.map((suggestion) => (
           <CommandItem
-            key={suggestion.id}
-            value={String(suggestion.id)}
+            key={suggestion.place.id}
+            value={String(suggestion.place.id)}
             className="first:mt-2"
             onSelect={() => void choose(suggestion)}
           >

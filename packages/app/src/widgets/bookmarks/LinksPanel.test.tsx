@@ -1,7 +1,8 @@
 import { type Bookmark, bookmarks, type StoragePort } from "@momentum/core";
+import { createMemoryStorage } from "@momentum/core/testing";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { renderInApp } from "../../testing/render-in-app.tsx";
 import { LinksPanel } from "./LinksPanel.tsx";
 
@@ -68,6 +69,43 @@ test("a title comes without the spaces around it and ends at 50 characters", asy
   expect(links()).toEqual([
     { href: "https://xn--80a1acny.xn--p1ai/", text: "MMy mailпочта.рф" },
   ]);
+});
+
+test("a bookmark that could not be saved stays in its form for another try", async () => {
+  const { sync, local } = createMemoryStorage();
+  const write = vi
+    .fn(local.write)
+    .mockRejectedValueOnce(new Error("Quota exceeded"));
+  await renderInApp(<LinksPanel />, {
+    storage: { sync, local: { ...local, write } },
+  });
+  await userEvent.click(newBookmark());
+  await userEvent.type(titleField(), "Search");
+  await userEvent.type(addressField(), "google.com{Enter}");
+  expect(links()).toEqual([]);
+  expect(titleField().value).toBe("Search");
+
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  expect(links()).toEqual([
+    { href: "https://google.com/", text: "SSearchgoogle.com" },
+  ]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("a double click on Save adds one bookmark", async () => {
+  const { storage } = await renderInApp(<LinksPanel />);
+  await userEvent.click(newBookmark());
+  await userEvent.type(addressField(), "google.com");
+
+  // The form takes clicks until it has faded out.
+  const form = addressField().form!;
+  await act(async () => {
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+
+  expect(await stored(storage)).toHaveLength(1);
 });
 
 test("an address that could run code is refused right in its field", async () => {
@@ -144,6 +182,17 @@ test("the keyboard reaches a link and its delete button one by one", async () =>
 
   expect(await stored(storage)).toEqual([expect.objectContaining(mozilla)]);
   expect(document.activeElement).toBe(screen.getByRole("link"));
+});
+
+test("the second click of a double click deletes nothing", async () => {
+  const { storage } = await renderInApp(<LinksPanel />, {
+    storedLocally: storedBookmarks(example),
+  });
+
+  const button = screen.getByRole("button", { name: "Delete: Example" });
+  await act(async () => fireEvent.click(button, { detail: 2 }));
+
+  expect(await stored(storage)).toHaveLength(1);
 });
 
 test("a bookmark added here and another one deleted elsewhere both count", async () => {

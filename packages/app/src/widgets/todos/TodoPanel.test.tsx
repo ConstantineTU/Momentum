@@ -1,7 +1,15 @@
 import { type Todo, todos } from "@momentum/core";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { createMemoryStorage } from "@momentum/core/testing";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
+import { createFullStorage } from "../../testing/full-storage.ts";
 import { renderInApp } from "../../testing/render-in-app.tsx";
 import { TodoPanel } from "./TodoPanel.tsx";
 
@@ -136,6 +144,104 @@ test.each([
 
   expect(Object.keys(await storage.local.list(""))).toEqual(left);
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("Clear offers to delete done tasks only when there are some", async () => {
+  await renderInApp(<TodoPanel />, {
+    storedLocally: storedTodos({ text: "Call home" }),
+  });
+
+  await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+
+  // It keeps its place, or "All tasks" would move under a second click.
+  const choices = within(screen.getByRole("dialog")).getAllByRole("button");
+  expect(
+    choices.map((choice) => [
+      choice.textContent,
+      (choice as HTMLButtonElement).disabled,
+    ]),
+  ).toEqual([
+    ["Done tasks", true],
+    ["All tasks", false],
+  ]);
+});
+
+test("Enter pressed twice on Clear deletes nothing", async () => {
+  await renderInApp(<TodoPanel />, {
+    storedLocally: storedTodos({ text: "Call home" }),
+  });
+
+  screen.getByRole("button", { name: "Clear" }).focus();
+  await userEvent.keyboard("{Enter}{Enter}");
+  expect(shownTodos()).toEqual(["Call home"]);
+
+  await userEvent.tab();
+  expect(document.activeElement?.textContent).toBe("All tasks");
+});
+
+describe("the second click of a double click", () => {
+  // By then the list has moved, or the menu over it has gone.
+  const click = (element: HTMLElement, detail: number) =>
+    act(async () => fireEvent.click(element, { detail }));
+  const deleteButton = (text: string) =>
+    screen.getByRole("button", { name: `Delete: ${text}` });
+
+  test("deletes nothing, and those after it do", async () => {
+    await renderInApp(<TodoPanel />, {
+      storedLocally: storedTodos(
+        { text: "Buy milk" },
+        { text: "Call home" },
+        { text: "Read" },
+      ),
+    });
+
+    await click(deleteButton("Buy milk"), 1);
+    await click(deleteButton("Call home"), 2);
+    expect(shownTodos()).toEqual(["Call home", "Read"]);
+
+    await click(deleteButton("Call home"), 3);
+    expect(shownTodos()).toEqual(["Read"]);
+  });
+
+  test.each([
+    { target: "the checkbox", find: () => checkbox("Buy milk") },
+    { target: "the text", find: () => screen.getByText("Buy milk") },
+  ])("on $target of a task finishes nothing", async ({ find }) => {
+    await renderInApp(<TodoPanel />, {
+      storedLocally: storedTodos({ text: "Buy milk" }),
+    });
+
+    await click(find(), 2);
+
+    expect(tabs()).toEqual(["Active1", "Done"]);
+    expect(checkbox("Buy milk")).toHaveProperty("checked", false);
+  });
+});
+
+describe("a task that could not be saved", () => {
+  test("is back in its field", async () => {
+    await renderInApp(<TodoPanel />, { storage: createFullStorage() });
+
+    await userEvent.type(newTodoField(), "Buy milk{Enter}");
+
+    expect(shownTodos()).toEqual([]);
+    expect(newTodoField().value).toBe("Buy milk");
+  });
+
+  test("leaves the next one alone that is being typed by then", async () => {
+    const { sync, local } = createMemoryStorage();
+    const refusal = Promise.withResolvers<void>();
+    const write = () => refusal.promise;
+    await renderInApp(<TodoPanel />, {
+      storage: { sync, local: { ...local, write } },
+    });
+    await userEvent.type(newTodoField(), "Buy milk{Enter}Call home");
+
+    await act(async () => refusal.reject(new Error("Quota exceeded")));
+
+    expect(shownTodos()).toEqual([]);
+    expect(newTodoField().value).toBe("Call home");
+  });
 });
 
 test("there is no limit on the number of tasks", async () => {

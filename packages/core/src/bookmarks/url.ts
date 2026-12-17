@@ -23,10 +23,17 @@ export function parseAddress(typed: string): string | null {
 }
 
 /** The host as people read it: not in punycode. */
-export const readableHost = (address: string): string =>
-  decodeHost(new URL(address).host);
+export function readableHost(address: string): string {
+  const { host, hostname, port } = new URL(address);
+  try {
+    return decodeHost(hostname) + (port && `:${port}`);
+  } catch {
+    // Chrome and Safari take anything for punycode, such as "xn--0.com".
+    return host;
+  }
+}
 
-const localZone = /(?:^|\.)(?:localhost|local|lan|internal)\.?$/;
+const localZone = /(?:^|\.)(?:localhost|local|lan|internal|home\.arpa)\.?$/;
 const ipAddress = /^(?:[\d.]+|\[.+\])$/;
 
 /**

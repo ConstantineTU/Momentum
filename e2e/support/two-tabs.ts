@@ -6,8 +6,8 @@ async function openTasks(page: Page) {
 }
 
 /**
- * Both tabs are open before the edits. An app that stored its whole list at once
- * would let the tab that writes last bring its old list back.
+ * Both tabs add a task at the same moment. If each stored its whole list, one
+ * of the tasks would be lost.
  */
 export async function editTasksInTwoTabs(
   first: Page,
@@ -15,14 +15,14 @@ export async function editTasksInTwoTabs(
 ): Promise<void> {
   const firstPanel = await openTasks(first);
   const secondPanel = await openTasks(second);
-  const newTask = firstPanel.getByRole("textbox", { name: "New task" });
+  const firstField = firstPanel.getByRole("textbox", { name: "New task" });
+  const secondField = secondPanel.getByRole("textbox", { name: "New task" });
 
-  await newTask.fill("Buy milk");
-  await newTask.press("Enter");
-  await newTask.fill("Call home");
-  await newTask.press("Enter");
-  const both = ["Call home", "Buy milk"];
-  await expect(secondPanel.getByRole("listitem")).toHaveText(both);
+  await firstField.fill("Buy milk");
+  await secondField.fill("Call home");
+  await Promise.all([firstField.press("Enter"), secondField.press("Enter")]);
+  await expect(firstPanel.getByRole("listitem")).toHaveCount(2);
+  await expect(secondPanel.getByRole("listitem")).toHaveCount(2);
 
   await secondPanel.getByRole("button", { name: "Delete: Buy milk" }).click();
   await expect(firstPanel.getByRole("listitem")).toHaveText(["Call home"]);

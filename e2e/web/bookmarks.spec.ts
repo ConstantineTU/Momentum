@@ -48,6 +48,31 @@ test("a bookmark opens next to the demo", async ({ context, page }) => {
   await expect(page.getByRole("dialog", { name: "Links" })).toBeVisible();
 });
 
+test("Enter pressed twice adds one bookmark", async ({ page }) => {
+  // The form takes keys for as long as it fades out.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openLinks(page);
+  await page.getByRole("button", { name: "New bookmark" }).click();
+  await page.getByRole("textbox", { name: "Address" }).fill("example.com");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("link", { name: "example.com" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Links" })).toBeVisible();
+  await expect(page.getByRole("link")).toHaveCount(1);
+});
+
+test("a name that cannot be decoded is shown as it is", async ({
+  browserName,
+  page,
+}) => {
+  test.skip(browserName === "firefox", "Firefox refuses such a name.");
+  await openLinks(page);
+  await addBookmark(page, "xn--0.com");
+
+  await expect(page.getByRole("link", { name: "xn--0.com" })).toBeVisible();
+});
+
 test("the bookmarks and their form are accessible", async ({ page }) => {
   await openLinks(page);
   await addBookmark(page, "example.com", "Example");

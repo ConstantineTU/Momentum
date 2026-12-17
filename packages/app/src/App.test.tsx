@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./App.tsx";
+import english from "./i18n/en.json" with { type: "json" };
 import { createPlatform } from "./platform/create-platform.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
 import { type WidgetDefinition, widgets } from "./widgets/registry.ts";
@@ -107,6 +108,20 @@ test("a hidden widget is not mounted", async () => {
   await act(() => store.save(widgetVisibility.time, false));
   expect(unmounted).toHaveBeenCalledOnce();
   expect(screen.queryByText("13:42")).toBeNull();
+});
+
+test("a widget that fails leaves the rest of the page alone", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  function Broken(): never {
+    throw new Error("Broken on purpose");
+  }
+  await openApp({
+    widgets: [{ id: "quote", place: "footer", component: Broken }, ...widgets],
+  });
+
+  expect(screen.getByRole("alert").textContent).toBe(english.notices.failed);
+  screen.getByRole("button", { name: "Settings" });
+  screen.getByRole("button", { name: "Tasks" });
 });
 
 test("hiding the task list takes its button away", async () => {

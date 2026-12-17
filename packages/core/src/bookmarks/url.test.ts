@@ -35,6 +35,7 @@ test.each([
   { address: "https://xn--80a1acny.xn--p1ai/", host: "почта.рф" },
   { address: "https://example.com/some/page", host: "example.com" },
   { address: "https://localhost:3000/", host: "localhost:3000" },
+  { address: "https://xn--80a1acny.xn--p1ai:8443/", host: "почта.рф:8443" },
 ])("$address is shown as $host", ({ address, host }) => {
   expect(readableHost(address)).toBe(host);
 });
@@ -62,6 +63,7 @@ test.each([
   "https://nas.local./",
   "https://router.lan/",
   "https://wiki.internal/",
+  "https://printer.home.arpa/",
   "https://192.168.1.1/",
   "https://8.8.8.8/",
   "https://[::1]/",

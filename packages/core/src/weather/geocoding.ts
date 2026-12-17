@@ -18,11 +18,9 @@ const answerSchema = z.object({
 });
 
 export interface PlaceSuggestion {
-  readonly id: number;
-  readonly latitude: number;
-  readonly longitude: number;
-  /** In the language of the search. */
-  readonly name: string;
+  /** Goes by the found name in both languages for now. */
+  readonly place: Place;
+  /** The language of that name. */
   readonly locale: Locale;
   /** "Brest, France, Brittany Region" */
   readonly label: string;
@@ -41,35 +39,29 @@ export async function findPlaces(
     { name: text.trim(), count: "5", language, format: "json" },
     fetch,
   );
-  return answerSchema.parse(answer).results.map((place) => {
-    const { name, country, admin1: region, ...rest } = place;
+  return answerSchema.parse(answer).results.map((found) => {
+    const { name, country, admin1: region, ...rest } = found;
     const parts = new Set([name, country, region].filter(Boolean));
-    return { ...rest, name, locale: language, label: [...parts].join(", ") };
+    return {
+      place: { ...rest, name: { en: name, ru: name } },
+      locale: language,
+      label: [...parts].join(", "),
+    };
   });
 }
 
 /**
- * The place to keep. It has its name in both languages, so that the page can
- * change its language without a request.
+ * The place with its name in the other language as well, so that the page can
+ * change its language without a request. Without an answer it stays as it is.
  */
 export async function completePlace(
-  suggestion: PlaceSuggestion,
+  { place, locale }: PlaceSuggestion,
   fetch: Fetch,
 ): Promise<Place> {
-  const { id: placeId, latitude, longitude, name, locale } = suggestion;
   const otherLocale = locale === "ru" ? "en" : "ru";
-  const query = { id: String(placeId), language: otherLocale };
-  const otherName = await askOpenMeteo(`${service}/get`, query, fetch).then(
-    (answer) => foundPlaceSchema.parse(answer).name,
-    () => name,
-  );
-  return {
-    id: placeId,
-    latitude,
-    longitude,
-    name:
-      locale === "ru"
-        ? { en: otherName, ru: name }
-        : { en: name, ru: otherName },
-  };
+  const query = { id: String(place.id), language: otherLocale };
+  const otherName = await askOpenMeteo(`${service}/get`, query, fetch)
+    .then((answer) => foundPlaceSchema.parse(answer).name)
+    .catch(() => place.name[otherLocale]);
+  return { ...place, name: { ...place.name, [otherLocale]: otherName } };
 }

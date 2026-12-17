@@ -1,12 +1,8 @@
 import type { RecordStore } from "@momentum/core";
-import { useSyncExternalStore } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type english from "../i18n/en.json";
-import {
-  useLocalData,
-  useSettings,
-  useShell,
-} from "../platform/PlatformProvider.tsx";
+import { useLocalData, useSettings } from "../platform/PlatformProvider.tsx";
 
 /**
  * What the notices call a stored record. Settings have names of their own;
@@ -46,8 +42,14 @@ function useStoreNotices(
   ];
 }
 
-export function NoticeBar({ className }: { readonly className?: string }) {
-  const { notice } = useShell();
+export function NoticeBar({
+  notice,
+  className,
+}: {
+  /** Comes after what the stores have to say. */
+  readonly notice?: ReactNode;
+  readonly className?: string;
+}) {
   const aboutSettings = useStoreNotices(useSettings(), "settings");
   const aboutLocalData = useStoreNotices(useLocalData(), "localData");
   const messages = [...aboutSettings, ...aboutLocalData, notice].filter(

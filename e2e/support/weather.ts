@@ -13,9 +13,10 @@ export async function changeCityAndReload(page: Page): Promise<void> {
   await page.getByRole("option", { name: "France" }).click();
   const city = page.getByRole("button", { name: "City: Brest" });
   await expect(city).toBeVisible();
+  await expect(page.getByText("12°C")).toBeVisible();
 
   await page.reload();
 
   await expect(city).toBeVisible();
-  await expect(page.getByText("3°C")).toBeVisible();
+  await expect(page.getByText("12°C")).toBeVisible();
 }

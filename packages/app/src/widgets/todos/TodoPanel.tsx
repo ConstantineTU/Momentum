@@ -18,10 +18,11 @@ import {
   TabsTrigger,
 } from "@momentum/ui";
 import { Trash2Icon } from "lucide-react";
-import { type SubmitEvent, useMemo, useState } from "react";
+import { type SubmitEvent, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteButton } from "../../components/DeleteButton.tsx";
 import { focusNextItem } from "../../components/focus-next-item.ts";
+import { ignoreSecondClick } from "../../components/ignore-second-click.ts";
 import { useItems, useLocalData } from "../../platform/PlatformProvider.tsx";
 
 type TodoItem = WithId<Todo>;
@@ -71,20 +72,24 @@ export function TodoPanel() {
 function NewTodo() {
   const [translate] = useTranslation();
   const localData = useLocalData();
+  const field = useRef<HTMLInputElement>(null);
 
-  const add = (event: SubmitEvent<HTMLFormElement>) => {
+  const add = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
-    const text = new FormData(form).get("text") as string;
-    const todo = newTodo(text, new Date());
-    if (todo) void localData.saveItem(todos, crypto.randomUUID(), todo);
-    form.reset();
+    const input = field.current!;
+    const todo = newTodo(input.value, new Date());
+    input.value = "";
+    if (!todo) return;
+
+    const saved = await localData.saveItem(todos, crypto.randomUUID(), todo);
+    // The next task may be half typed by then.
+    if (!saved && input.value === "") input.value = todo.text;
   };
 
   return (
-    <form onSubmit={add}>
+    <form onSubmit={(event) => void add(event)}>
       <Input
-        name="text"
+        ref={field}
         aria-label={translate("todolist.new")}
         placeholder={translate("todolist.new")}
         maxLength={maxTodoLength}
@@ -117,8 +122,11 @@ function TodoList({
     );
   }
   return (
-    // The margin and the padding leave room for the focus ring.
-    <ul className="-m-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-2">
+    <ul
+      // The margin and the padding leave room for the focus ring.
+      className="-m-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-2"
+      onClickCapture={ignoreSecondClick}
+    >
       {shown.map(({ id: todoId, ...todo }) => (
         <li
           key={todoId}
@@ -171,21 +179,26 @@ function ClearMenu({
   const localData = useLocalData();
   const [open, setOpen] = useState(false);
 
-  const choice = (name: "clearAll" | "clearDone", items: readonly TodoItem[]) =>
-    items.length > 0 && (
-      <Button
-        variant="ghost"
-        onClick={() => {
-          setOpen(false);
-          void localData.removeItems(
-            todos,
-            items.map((todo) => todo.id),
-          );
-        }}
-      >
-        {translate(`todolist.${name}`)}
-      </Button>
-    );
+  const choice = (
+    name: "clearAll" | "clearDone",
+    items: readonly TodoItem[],
+  ) => (
+    <Button
+      variant="ghost"
+      // Not left out when it has nothing to delete: the other choice would move
+      // here, right under the second click of a double click.
+      disabled={items.length === 0}
+      onClick={() => {
+        setOpen(false);
+        void localData.removeItems(
+          todos,
+          items.map((todo) => todo.id),
+        );
+      }}
+    >
+      {translate(`todolist.${name}`)}
+    </Button>
+  );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -198,6 +211,12 @@ function ClearMenu({
         align="start"
         className="flex w-auto gap-1"
         aria-label={translate("todolist.clear")}
+        // The menu gets the focus and not its first choice, or a second press
+        // of Enter would delete the tasks.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
       >
         {choice("clearDone", done)}
         {choice("clearAll", all)}

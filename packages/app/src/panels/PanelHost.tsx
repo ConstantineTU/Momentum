@@ -16,6 +16,8 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
+import { NoticeBar } from "../notices/NoticeBar.tsx";
 
 type OpenPanel = string | null;
 
@@ -69,7 +71,9 @@ export function Panel({
         aria-describedby={undefined}
       >
         <SheetTitle>{title}</SheetTitle>
-        {children}
+        {/* The panel covers the page and its notices. An empty bar takes no gap. */}
+        <NoticeBar className="empty:-mb-6" />
+        <ErrorBoundary>{children}</ErrorBoundary>
       </SheetContent>
     </Sheet>
   );

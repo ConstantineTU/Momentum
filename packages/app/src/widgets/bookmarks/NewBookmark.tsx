@@ -1,4 +1,5 @@
 import {
+  type Bookmark,
   bookmarks,
   maxBookmarkTitleLength,
   parseAddress,
@@ -44,8 +45,21 @@ function BookmarkForm({ onSaved }: { readonly onSaved: () => void }) {
   const addressField = useRef<HTMLInputElement>(null);
   const [refused, setRefused] = useState(false);
   const messageId = useId();
+  // Stays true after a save: the form takes clicks until it has faded out.
+  const busy = useRef(false);
 
-  const save = (event: SubmitEvent<HTMLFormElement>) => {
+  const save = async (bookmark: Bookmark) => {
+    if (busy.current) return;
+    busy.current = true;
+    const saved = await localData.saveItem(
+      bookmarks,
+      crypto.randomUUID(),
+      bookmark,
+    );
+    if (saved) onSaved();
+    else busy.current = false;
+  };
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const address = parseAddress(fields.get("address") as string);
@@ -55,13 +69,11 @@ function BookmarkForm({ onSaved }: { readonly onSaved: () => void }) {
       return;
     }
     const title = (fields.get("title") as string).trim();
-    const bookmark = { title, address, createdAt: Date.now() };
-    void localData.saveItem(bookmarks, crypto.randomUUID(), bookmark);
-    onSaved();
+    void save({ title, address, createdAt: Date.now() });
   };
 
   return (
-    <form className="flex flex-col gap-3" onSubmit={save}>
+    <form className="flex flex-col gap-3" onSubmit={submit}>
       <Input
         name="title"
         aria-label={translate("links.title")}

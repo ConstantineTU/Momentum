@@ -8,6 +8,7 @@ import {
   widgetVisibility,
 } from "@momentum/core";
 import { createMemoryStorage } from "@momentum/core/testing";
+import { onlineManager } from "@tanstack/react-query";
 import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -19,6 +20,7 @@ import searchNothing from "../../../../../e2e/fixtures/open-meteo/search-nothing
 import english from "../../i18n/en.json" with { type: "json" };
 import russian from "../../i18n/ru.json" with { type: "json" };
 import { WidgetArea } from "../../layout/WidgetArea.tsx";
+import { createFullStorage } from "../../testing/full-storage.ts";
 import { renderInApp } from "../../testing/render-in-app.tsx";
 import { widgets } from "../registry.ts";
 import { Weather } from "./Weather.tsx";
@@ -53,15 +55,22 @@ const cachedForecast = (
   },
 });
 
-/** Answers with what Open-Meteo really said, and keeps the requests. */
+/**
+ * Answers with what Open-Meteo really said, and keeps the requests. An answer
+ * may be a promise; the request waits for it until it is given up.
+ */
 function connect(answers: Readonly<Record<string, unknown>> = {}) {
   const requests: URL[] = [];
-  vi.stubGlobal("fetch", async (address: string) => {
+  vi.stubGlobal("fetch", async (address: string, init?: RequestInit) => {
     const url = new URL(address);
     requests.push(url);
     const answer = { "/v1/forecast": forecastAnswer, ...answers }[url.pathname];
     if (answer === undefined) throw new TypeError("Failed to fetch");
-    return { ok: true, json: async () => answer };
+    const givenUp = new Promise((_, reject) =>
+      init?.signal?.addEventListener("abort", reject),
+    );
+    const body = await Promise.race([answer, givenUp]);
+    return { ok: true, json: async () => body };
   });
   return requests;
 }
@@ -77,11 +86,18 @@ const setVisibility = (state: DocumentVisibilityState) =>
   });
 /** Gives every answer that is on its way the time to arrive. */
 const settle = () => act(() => vi.advanceTimersByTimeAsync(50));
+const pass = (seconds: number) =>
+  act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
+const tellBrowser = (news: "online" | "offline") =>
+  act(async () => void window.dispatchEvent(new Event(news)));
+const offlineMessage = () => screen.queryByText(english.weather.offline);
 const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(now);
+  // As on a new page; the library keeps it from test to test.
+  onlineManager.setOnline(true);
 });
 afterEach(() => {
   cleanup();
@@ -167,6 +183,22 @@ describe("a forecast in the cache", () => {
     expect(requests).toEqual([]);
   });
 
+  test("is not stored for a place that was left before it came", async () => {
+    const minskForecast = Promise.withResolvers<unknown>();
+    connect({ "/v1/forecast": minskForecast.promise });
+    const { settings: store, storage } = await renderInApp(<Weather />);
+    await settle();
+
+    connect();
+    await act(() => store.save(settings.weatherPlace, brest));
+    await screen.findByText("3°C");
+    await act(async () => minskForecast.resolve(forecastAnswer));
+    await settle();
+
+    const stored = await storage.local.read([forecastCacheKey]);
+    expect(stored[forecastCacheKey]).toMatchObject({ placeId: brest.id });
+  });
+
   test("is stored for the other tabs after a request", async () => {
     connect();
     const { storage } = await renderInApp(<Weather />);
@@ -185,6 +217,84 @@ describe("a forecast in the cache", () => {
     await screen.findByText(english.weather.offline);
     screen.getByText("10°C");
     screen.getByText("Updated 35 minutes ago");
+  });
+
+  test("has no age below zero when the clock has been set back", async () => {
+    await renderInApp(<Weather />, { storedLocally: cachedForecast(-5) });
+
+    await screen.findByText("Updated 0 minutes ago");
+  });
+
+  test("gets old in a tab that has lost the network", async () => {
+    await renderInApp(<Weather />, { storedLocally: cachedForecast(29) });
+    await screen.findByText("10°C");
+
+    await tellBrowser("offline");
+    await pass(61);
+
+    await screen.findByText("Updated 30 minutes ago");
+  });
+
+  test("takes the message about the network away when another tab stores it", async () => {
+    const { storage } = await renderInApp(<Weather />, {
+      storedLocally: cachedForecast(35),
+    });
+    await screen.findByText(english.weather.offline);
+
+    await act(() =>
+      storage.local.write(cachedForecast(0, { temperature: 20 })),
+    );
+
+    await screen.findByText("20°C");
+    expect(offlineMessage()).toBeNull();
+
+    // Nor does it come back when that forecast gets old.
+    const requests = connect({ "/v1/forecast": new Promise(() => {}) });
+    await pass(30 * 60 + 1);
+    expect(requests).toHaveLength(1);
+    expect(offlineMessage()).toBeNull();
+  });
+
+  test("that cannot be stored is shown until it gets old", async () => {
+    const requests = connect();
+    await renderInApp(<Weather />, { storage: createFullStorage() });
+    await screen.findByText("3°C");
+
+    await setVisibility("hidden");
+    await setVisibility("visible");
+    await settle();
+    expect(requests).toHaveLength(1);
+
+    const laterRequests = connect({ "/v1/forecast": new Promise(() => {}) });
+    await pass(30 * 60 + 1);
+    expect(laterRequests).toHaveLength(1);
+    expect(offlineMessage()).toBeNull();
+  });
+
+  test("never gives way to an older one that a slower tab stores", async () => {
+    connect();
+    const { storage } = await renderInApp(<Weather />);
+    await screen.findByText("3°C");
+
+    await act(() => storage.local.write(cachedForecast(1)));
+    await settle();
+
+    screen.getByText("3°C");
+  });
+
+  // Otherwise two tabs with different places would ask in turns without end.
+  test("of another place is no reason to ask again", async () => {
+    const requests = connect();
+    const { storage } = await renderInApp(<Weather />);
+    await screen.findByText("3°C");
+
+    await act(() =>
+      storage.local.write(cachedForecast(0, { placeId: brest.id })),
+    );
+    await settle();
+
+    screen.getByText("3°C");
+    expect(requests).toHaveLength(1);
   });
 
   test("of another place is never shown under the name of this one", async () => {
@@ -209,12 +319,64 @@ describe("a forecast in the cache", () => {
   });
 });
 
-test("without a network and without a cache there is only the message", async () => {
-  await renderInApp(<Weather />);
+describe("without a network", () => {
+  test("and without a cache there is only the message", async () => {
+    await renderInApp(<Weather />);
 
-  await screen.findByText(english.weather.offline);
-  expect(screen.queryByText(/°C/)).toBeNull();
-  expect(screen.queryByText(/Updated/)).toBeNull();
+    await screen.findByText(english.weather.offline);
+    expect(screen.queryByText(/°C/)).toBeNull();
+    expect(screen.queryByText(/Updated/)).toBeNull();
+  });
+
+  test("the weather comes as soon as the browser is online", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await renderInApp(<Weather />);
+    await screen.findByText(english.weather.offline);
+
+    connect();
+    await tellBrowser("online");
+
+    await screen.findByText("3°C");
+    expect(offlineMessage()).toBeNull();
+  });
+
+  test("the next try comes after a minute and keeps the message", async () => {
+    await renderInApp(<Weather />);
+    await screen.findByText(english.weather.offline);
+    const answer = Promise.withResolvers<unknown>();
+    const requests = connect({ "/v1/forecast": answer.promise });
+
+    await pass(58);
+    expect(requests).toEqual([]);
+    await pass(3);
+    expect(requests).toHaveLength(1);
+    // A screen reader would read it out again every minute.
+    expect(offlineMessage()).not.toBeNull();
+
+    await act(async () => answer.resolve(forecastAnswer));
+    await screen.findByText("3°C");
+    expect(offlineMessage()).toBeNull();
+    await pass(120);
+    expect(requests).toHaveLength(1);
+  });
+
+  test("a request without an answer is given up after 10 seconds", async () => {
+    // The browser has a timer of its own for this, which is never a fake one.
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((time) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(), time);
+      return controller.signal;
+    });
+    connect({ "/v1/forecast": new Promise(() => {}) });
+    await renderInApp(<Weather />, { storedLocally: cachedForecast(35) });
+    await screen.findByText("10°C");
+
+    await pass(9);
+    expect(offlineMessage()).toBeNull();
+    await pass(2);
+
+    expect(offlineMessage()).not.toBeNull();
+  });
 });
 
 test("a new language translates the place and the weather without a request", async () => {
@@ -284,6 +446,11 @@ describe("the search for a city", () => {
   const field = () => screen.getByRole<HTMLInputElement>("combobox");
   const suggestions = () =>
     screen.queryAllByRole("option").map((option) => option.textContent);
+  const chooseBrest = async () => {
+    await user().type(field(), "Brest");
+    await user().click(await screen.findByRole("option", { name: /France/ }));
+    await screen.findByRole("button", { name: "City: Brest" });
+  };
 
   test("suggests places with their country and region, and keeps the chosen one", async () => {
     const requests = connect({
@@ -307,8 +474,59 @@ describe("the search for a city", () => {
     expect(await storage.sync.list("")).toEqual(
       settingRecord(settings.weatherPlace, brest),
     );
-    expect(paths(requests)).toEqual(["/v1/search", "/v1/get", "/v1/forecast"]);
+    expect(paths(requests).toSorted()).toEqual([
+      "/v1/forecast",
+      "/v1/get",
+      "/v1/search",
+    ]);
     expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  test("keeps the choice before its name in the other language arrives", async () => {
+    const otherName = Promise.withResolvers<unknown>();
+    connect({ "/v1/search": searchBrest, "/v1/get": otherName.promise });
+    const { storage } = await openSearch();
+
+    await chooseBrest();
+    expect(await storage.sync.list("")).toEqual(
+      settingRecord(settings.weatherPlace, {
+        ...brest,
+        name: { en: "Brest", ru: "Brest" },
+      }),
+    );
+
+    await act(async () => otherName.resolve(placeBrestInRussian));
+    await settle();
+    expect(await storage.sync.list("")).toEqual(
+      settingRecord(settings.weatherPlace, brest),
+    );
+  });
+
+  test("never brings a place back when its other name comes late", async () => {
+    const otherName = Promise.withResolvers<unknown>();
+    connect({ "/v1/search": searchBrest, "/v1/get": otherName.promise });
+    const { settings: store, storage } = await openSearch();
+    await chooseBrest();
+
+    await act(() => store.save(settings.weatherPlace, minsk));
+    await act(async () => otherName.resolve(placeBrestInRussian));
+    await settle();
+
+    expect(await storage.sync.list("")).toEqual(
+      settingRecord(settings.weatherPlace, minsk),
+    );
+  });
+
+  test("is repeated by Enter after a failure", async () => {
+    await openSearch();
+    await user().type(field(), "Brest{Enter}");
+    await screen.findByRole("alert");
+
+    connect({ "/v1/search": searchBrest });
+    await user().keyboard("{Enter}");
+
+    await waitFor(() => expect(suggestions()).toHaveLength(5));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   test("asks once, after a pause in typing", async () => {

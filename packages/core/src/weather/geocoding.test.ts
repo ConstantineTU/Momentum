@@ -100,12 +100,18 @@ test("a place found in Russian asks for its English name", async () => {
   expect(place.name).toEqual({ en: "Minsk", ru: "Минск" });
 });
 
-test("without the other name the known one serves both languages", async () => {
+test.each([
+  { problem: "a refusal", fetch: answering({ error: true }, false) },
+  { problem: "a strange answer", fetch: answering({}) },
+  {
+    problem: "no network",
+    fetch: () => Promise.reject(new TypeError("Failed to fetch")),
+  },
+])("after $problem the known name serves both languages", async ({ fetch }) => {
   const [, french] = await findPlaces("Brest", "en", answering(searchBrest));
 
-  const place = await completePlace(french!, () =>
-    Promise.reject(new TypeError("Failed to fetch")),
-  );
+  const place = await completePlace(french!, fetch);
 
   expect(place.name).toEqual({ en: "Brest", ru: "Brest" });
+  expect(place).toEqual(french!.place);
 });

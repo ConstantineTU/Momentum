@@ -3,6 +3,7 @@ import { expectAccessible } from "../support/axe.ts";
 import { addBookmark, openLinks } from "../support/bookmarks.ts";
 import { test } from "../support/demo-test.ts";
 import { changeSettingsAndReload } from "../support/settings.ts";
+import { addTasks } from "../support/tasks.ts";
 import { changeCityAndReload, searchForBrest } from "../support/weather.ts";
 
 const storeSetting = (page: Page, name: string, data: unknown) =>
@@ -10,13 +11,6 @@ const storeSetting = (page: Page, name: string, data: unknown) =>
     `momentum:v1:sync:settings/${name}`,
     JSON.stringify({ schema: 1, data }),
   ] as const);
-
-async function addTask(page: Page, text: string) {
-  await page.getByRole("button", { name: "Tasks" }).click();
-  const newTask = page.getByRole("textbox", { name: "New task" });
-  await newTask.fill(text);
-  await newTask.press("Enter");
-}
 
 test("the demo is accessible and fits the screen", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
@@ -96,7 +90,7 @@ test("every control on a phone is big enough for a finger", async ({
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
   await expectBigControls();
 
-  await addTask(page, "Buy milk");
+  await addTasks(page, "Buy milk");
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(page.getByRole("button", { name: "All tasks" })).toBeVisible();
   await expectBigControls();
@@ -124,16 +118,6 @@ test("the search for a city is accessible", async ({ page }) => {
 
 test("the weather moves to the chosen city", async ({ page }) => {
   await changeCityAndReload(page);
-});
-
-test("the task list and its menu are accessible", async ({ page }) => {
-  await addTask(page, "Buy milk");
-  await expect(page.getByRole("checkbox", { name: "Buy milk" })).toBeVisible();
-  await expectAccessible(page);
-
-  await page.getByRole("button", { name: "Clear" }).click();
-  await expect(page.getByRole("button", { name: "All tasks" })).toBeVisible();
-  await expectAccessible(page);
 });
 
 test("one click goes from an open panel to another one", async ({

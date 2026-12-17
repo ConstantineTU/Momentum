@@ -46,4 +46,5 @@ export {
   findPlaces,
   type PlaceSuggestion,
 } from "./weather/geocoding.ts";
+export type { Fetch } from "./weather/open-meteo.ts";
 export { isWeatherCode, weatherIcon } from "./weather/wmo.ts";

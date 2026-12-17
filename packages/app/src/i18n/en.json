@@ -109,7 +109,8 @@
       "settings": "Could not be read: {{names}}. A copy is kept, and the default is used for now.",
       "localData": "Some of your data could not be read: {{names}}. A copy is kept."
     },
-    "unsaved": "Not saved: {{names}}. The previous value is back."
+    "unsaved": "Not saved: {{names}}. The previous value is back.",
+    "failed": "This part of the page has failed. Reload the page to try again."
   },
   "data": {
     "language": "language",

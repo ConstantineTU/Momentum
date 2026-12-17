@@ -6,11 +6,19 @@ import searchBrest from "../fixtures/open-meteo/search-brest-en.json" with { typ
 import searchMinskInRussian from "../fixtures/open-meteo/search-minsk-ru.json" with { type: "json" };
 import searchNothing from "../fixtures/open-meteo/search-nothing.json" with { type: "json" };
 
+/** For any city but Minsk, so that a test can tell which one it sees. */
+const warmerForecast = {
+  ...forecast,
+  current: { ...forecast.current, temperature_2m: 12 },
+};
+
 /** Picks one of the answers that Open-Meteo once gave. */
 function openMeteoAnswer({ pathname, searchParams }: URL): unknown {
   switch (pathname) {
     case "/v1/forecast":
-      return forecast;
+      return searchParams.get("latitude") === String(minskInEnglish.latitude)
+        ? forecast
+        : warmerForecast;
     case "/v1/get":
       return searchParams.get("language") === "ru"
         ? brestInRussian
