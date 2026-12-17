@@ -23,6 +23,14 @@ export type Locale = z.infer<typeof localeSchema>;
 
 export const maxNameLength = 40;
 
+const placeSchema = z.object({
+  id: z.int(),
+  latitude: z.number(),
+  longitude: z.number(),
+  name: z.object({ en: z.string(), ru: z.string() }),
+});
+export type Place = z.infer<typeof placeSchema>;
+
 // The length limits keep every record far below the 8 KB that browser sync
 // allows for one.
 export const settings = {
@@ -34,16 +42,7 @@ export const settings = {
   ),
   openverseTags: setting("openverse-tags", z.string().max(200), ""),
   name: setting("name", z.string().max(maxNameLength), ""),
-  weatherPlace: setting(
-    "weather-place",
-    z.object({
-      id: z.int(),
-      latitude: z.number(),
-      longitude: z.number(),
-      name: z.object({ en: z.string(), ru: z.string() }),
-    }),
-    defaultPlace,
-  ),
+  weatherPlace: setting("weather-place", placeSchema, defaultPlace),
 };
 
 export const widgetVisibility = {

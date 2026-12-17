@@ -3,7 +3,9 @@ import type { BrowserContext, Page } from "@playwright/test";
 /** Opens a page of its own for every site a bookmark leads to. */
 export async function answerForSites(context: BrowserContext): Promise<void> {
   await context.route(/^https:/, (route) =>
-    route.fulfill({ contentType: "text/html", body: "Another site" }),
+    route.request().isNavigationRequest()
+      ? route.fulfill({ contentType: "text/html", body: "Another site" })
+      : route.fallback(),
   );
 }
 

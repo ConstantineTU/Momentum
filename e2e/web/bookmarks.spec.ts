@@ -18,6 +18,8 @@ test("only the site of a bookmark is asked for its icon", async ({
     browserName !== "chromium",
     "Other browsers have no way to listen.",
   );
+  // By now the weather has asked for what it needs.
+  await expect(page.getByText("3°C")).toBeVisible();
   const network = await context.newCDPSession(page);
   const asked: string[] = [];
   network.on("Network.requestWillBeSent", ({ request }) => {

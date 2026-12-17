@@ -1,0 +1,15 @@
+{
+  "id": 625144,
+  "name": "Minsk",
+  "latitude": 53.90019,
+  "longitude": 27.56653,
+  "elevation": 222.0,
+  "feature_code": "PPLC",
+  "country_code": "BY",
+  "admin1_id": 625143,
+  "timezone": "Europe/Minsk",
+  "population": 1742124,
+  "country_id": 630336,
+  "country": "Belarus",
+  "admin1": "Minsk City"
+}

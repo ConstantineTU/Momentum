@@ -4,9 +4,8 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./App.tsx";
+import { createPlatform } from "./platform/create-platform.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
-import { createLocalData } from "./stores/local-data.ts";
-import { createSettings } from "./stores/settings.ts";
 import { type WidgetDefinition, widgets } from "./widgets/registry.ts";
 
 afterEach(() => {
@@ -25,25 +24,24 @@ const openApp = async (options: {
   );
   const storage = createMemoryStorage();
   await storage.sync.write(options.stored ?? {});
-  const store = createSettings(storage);
-  await store.load();
-  const localData = createLocalData(storage);
-  await localData.load();
-  render(
-    <App
-      shell={{ linkTarget: "_self", ...options.shell }}
-      settings={store}
-      localData={localData}
-      widgets={options.widgets ?? widgets}
-    />,
-  );
-  return { storage, store };
+  const platform = createPlatform(storage, {
+    linkTarget: "_self",
+    ...options.shell,
+  });
+  await platform.settings.load();
+  await platform.localData.load();
+  render(<App platform={platform} widgets={options.widgets ?? widgets} />);
+  return { storage, store: platform.settings };
 };
 
-/** The name of everything that can be pressed, followed or filled in. */
+/**
+ * The name of everything that can be pressed, followed or filled in. What says
+ * which language it is in, such as the source of the weather, keeps it.
+ */
 const visibleStrings = () =>
   ["button", "link", "textbox"]
     .flatMap((role) => screen.getAllByRole(role))
+    .filter((element) => !element.hasAttribute("lang"))
     .map(
       (element) => element.getAttribute("aria-label") ?? element.textContent,
     );

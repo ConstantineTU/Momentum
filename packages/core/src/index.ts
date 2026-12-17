@@ -17,6 +17,7 @@ export {
   type Locale,
   localeSchema,
   maxNameLength,
+  type Place,
   settingRecords,
   settings,
   widgetVisibility,
@@ -30,6 +31,24 @@ export {
   type SingleRecord,
   type StoreState,
 } from "./storage/store.ts";
-export { formatDate, formatTime } from "./time/format.ts";
+export { formatAge, formatDate, formatTime } from "./time/format.ts";
 export { type TimeOfDay, timeOfDay } from "./time/time-of-day.ts";
 export { maxTodoLength, newTodo, type Todo, todos } from "./todos/todos.ts";
+export {
+  fetchForecast,
+  type Forecast,
+  forecastCacheKey,
+  isFresh,
+  readForecast,
+} from "./weather/forecast.ts";
+export {
+  completePlace,
+  findPlaces,
+  type PlaceSuggestion,
+} from "./weather/geocoding.ts";
+export {
+  isWeatherCode,
+  type WeatherCode,
+  weatherCodes,
+  weatherIcon,
+} from "./weather/wmo.ts";

@@ -1,0 +1,76 @@
+{
+  "results": [
+    {
+      "id": 625144,
+      "name": "Минск",
+      "latitude": 53.90019,
+      "longitude": 27.56653,
+      "elevation": 222,
+      "feature_code": "PPLC",
+      "country_code": "BY",
+      "admin1_id": 625143,
+      "timezone": "Europe/Minsk",
+      "population": 1742124,
+      "country_id": 630336,
+      "country": "Беларусь",
+      "admin1": "Минск"
+    },
+    {
+      "id": 1498696,
+      "name": "Минск",
+      "latitude": 57.0989,
+      "longitude": 93.33372,
+      "elevation": 232,
+      "feature_code": "PPL",
+      "country_code": "RU",
+      "admin1_id": 1502020,
+      "timezone": "Asia/Krasnoyarsk",
+      "country_id": 2017370,
+      "country": "Россия",
+      "admin1": "Красноярский Край"
+    },
+    {
+      "id": 526415,
+      "name": "Минское",
+      "latitude": 57.69351,
+      "longitude": 41.02806,
+      "elevation": 148,
+      "feature_code": "PPL",
+      "country_code": "RU",
+      "admin1_id": 543871,
+      "timezone": "Europe/Moscow",
+      "country_id": 2017370,
+      "country": "Россия",
+      "admin1": "Костромская Область"
+    },
+    {
+      "id": 529528,
+      "name": "Минский",
+      "latitude": 43.68944,
+      "longitude": 43.76972,
+      "elevation": 284,
+      "feature_code": "PPL",
+      "country_code": "RU",
+      "admin1_id": 554667,
+      "timezone": "Europe/Moscow",
+      "country_id": 2017370,
+      "country": "Россия",
+      "admin1": "Кабардино-Балкария"
+    },
+    {
+      "id": 868182,
+      "name": "Минское",
+      "latitude": 54.91139,
+      "longitude": 20.19583,
+      "elevation": 46,
+      "feature_code": "PPL",
+      "country_code": "RU",
+      "admin1_id": 554230,
+      "timezone": "Europe/Kaliningrad",
+      "country_id": 2017370,
+      "country": "Россия",
+      "admin1": "Калининградская Область"
+    }
+  ],
+  "generationtime_ms": 0.20623207
+}

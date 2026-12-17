@@ -34,7 +34,7 @@ export function Layout({
           <WidgetArea
             widgets={widgets}
             place="header-end"
-            className="sm:justify-self-end"
+            className="w-full sm:w-auto sm:justify-self-end"
           />
         </header>
       </div>

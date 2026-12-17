@@ -28,6 +28,6 @@ function subscribe(listener: () => void): () => void {
  * What `read` makes of the current time, up to date to the second. It has to be
  * a plain value, because the component redraws only when that value changes.
  */
-export const useTime = <Value extends string>(
+export const useTime = <Value extends string | number | boolean>(
   read: (now: Date) => Value,
 ): Value => useSyncExternalStore(subscribe, () => read(new Date()));

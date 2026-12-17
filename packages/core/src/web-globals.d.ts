@@ -8,3 +8,7 @@ declare class URL {
   readonly hostname: string;
   readonly href: string;
 }
+
+declare class URLSearchParams {
+  constructor(query: Readonly<Record<string, string>>);
+}

@@ -22,9 +22,7 @@ test("a storage that cannot be read still gives a working page", async () => {
   );
 
   screen.getByRole("button", { name: "Settings" });
-  expect(screen.getByRole("status").textContent).toBe(
-    english.notices.notLoaded.settings,
-  );
+  screen.getByText(english.notices.notLoaded.settings);
   expect(reported).toHaveBeenCalledWith(failure);
 });
 

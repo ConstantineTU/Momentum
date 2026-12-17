@@ -3,6 +3,7 @@ import { expectAccessible } from "../support/axe.ts";
 import { addBookmark, openLinks } from "../support/bookmarks.ts";
 import { test } from "../support/demo-test.ts";
 import { changeSettingsAndReload } from "../support/settings.ts";
+import { changeCityAndReload, searchForBrest } from "../support/weather.ts";
 
 const storeSetting = (page: Page, name: string, data: unknown) =>
   page.evaluate(([key, record]) => localStorage.setItem(key, record), [
@@ -78,6 +79,8 @@ test("every control on a phone is big enough for a finger", async ({
       .getByRole("button")
       .or(page.getByRole("textbox"))
       .or(page.getByRole("tab"))
+      .or(page.getByRole("combobox"))
+      .or(page.getByRole("option"))
       .evaluateAll((controls) =>
         controls
           .map((control) => ({
@@ -104,6 +107,23 @@ test("every control on a phone is big enough for a finger", async ({
   await expect(page.getByRole("link", { name: "example.com" })).toBeVisible();
   await page.getByRole("button", { name: "New bookmark" }).click();
   await expectBigControls();
+
+  await page.reload();
+  await searchForBrest(page);
+  await expectBigControls();
+});
+
+test("the search for a city is accessible", async ({ page }) => {
+  await searchForBrest(page);
+  await expectAccessible(page);
+
+  await page.getByRole("combobox").fill("Qwertyzxcv");
+  await expect(page.getByRole("alert")).toHaveText("City not found");
+  await expectAccessible(page);
+});
+
+test("the weather moves to the chosen city", async ({ page }) => {
+  await changeCityAndReload(page);
 });
 
 test("the task list and its menu are accessible", async ({ page }) => {

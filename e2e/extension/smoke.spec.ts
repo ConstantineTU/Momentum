@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
 import { extensionUrl, test } from "../support/extension-test.ts";
 import { changeSettingsAndReload } from "../support/settings.ts";
+import { changeCityAndReload } from "../support/weather.ts";
 
 test("a new tab is the page of the extension", async ({ page }) => {
   await page.goto("chrome://newtab/");
@@ -59,19 +60,7 @@ test("a name typed right before the tab closes is in the next one", async ({
   );
 });
 
-test("requests to the outside world are answered by the test", async ({
-  context,
-  page,
-}) => {
-  await context.route("https://api.open-meteo.com/**", (route) =>
-    route.fulfill({ json: { from: "the test" } }),
-  );
-
-  const answer = await page.evaluate(() =>
-    fetch("https://api.open-meteo.com/v1/forecast").then((response) =>
-      response.json(),
-    ),
-  );
-
-  expect(answer).toEqual({ from: "the test" });
+// The requests have to get past the security policy of the extension.
+test("the weather moves to the chosen city", async ({ page }) => {
+  await changeCityAndReload(page);
 });
