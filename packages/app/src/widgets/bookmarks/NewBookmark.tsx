@@ -20,9 +20,15 @@ import { useLocalData } from "../../platform/PlatformProvider.tsx";
 export function NewBookmark() {
   const [translate] = useTranslation();
   const [open, setOpen] = useState(false);
+  const [openings, setOpenings] = useState(0);
+
+  const change = (opens: boolean) => {
+    setOpen(opens);
+    if (opens) setOpenings((count) => count + 1);
+  };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={change}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -33,7 +39,8 @@ export function NewBookmark() {
         </Button>
       </PopoverTrigger>
       <PopoverContent className="p-4" aria-label={translate("links.new")}>
-        <BookmarkForm onSaved={() => setOpen(false)} />
+        {/* A new form every time, also while the last one is fading out. */}
+        <BookmarkForm key={openings} onSaved={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );
