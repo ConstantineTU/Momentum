@@ -1,0 +1,225 @@
+{
+  "night": [
+    {
+      "file": "aurora-alaska.webp",
+      "author": {
+        "name": "United States Air Force photo by Senior Airman Joshua Strang"
+      },
+      "license": {
+        "name": "Public domain",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg",
+      "width": 1920,
+      "height": 1251
+    },
+    {
+      "file": "aurora-lofoten.webp",
+      "author": {
+        "name": "Johannes Groll"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Lofoten%2C_Norway_(Unsplash).jpg",
+      "width": 1920,
+      "height": 1280
+    },
+    {
+      "file": "aurora-antarctica.webp",
+      "author": {
+        "name": "Ross Burgener"
+      },
+      "license": {
+        "name": "Public domain",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Aurora_australis_dancing_over_an_LED_illuminated_igloo.jpg",
+      "width": 1920,
+      "height": 1272
+    },
+    {
+      "file": "boathouse-moonlight.webp",
+      "author": {
+        "name": "W.carter",
+        "url": "https://commons.wikimedia.org/wiki/User:W.carter"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Holma_Boat_Club_by_the_light_of_the_moon.jpg",
+      "width": 1920,
+      "height": 1278
+    }
+  ],
+  "morning": [
+    {
+      "file": "grand-canyon.webp",
+      "author": {
+        "name": "Grand Canyon NPS"
+      },
+      "license": {
+        "name": "Public domain",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Sunrise_from_Grand_Canyon_Village_-_8349_(55121088440).jpg",
+      "width": 1920,
+      "height": 1352
+    },
+    {
+      "file": "desenka-meadow.webp",
+      "author": {
+        "name": "George Chernilevsky",
+        "url": "https://commons.wikimedia.org/wiki/User:George_Chernilevsky"
+      },
+      "license": {
+        "name": "Public domain",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Desenka_meadow_2016_G1.jpg",
+      "width": 1920,
+      "height": 1152
+    },
+    {
+      "file": "komargorod-pond.webp",
+      "author": {
+        "name": "George Chernilevsky",
+        "url": "https://commons.wikimedia.org/wiki/User:George_Chernilevsky"
+      },
+      "license": {
+        "name": "Public domain",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Komargorod_pond_2013_G3.jpg",
+      "width": 1920,
+      "height": 1186
+    },
+    {
+      "file": "desna-river.webp",
+      "author": {
+        "name": "George Chernilevsky",
+        "url": "https://commons.wikimedia.org/wiki/User:George_Chernilevsky"
+      },
+      "license": {
+        "name": "Public domain",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Desna_river_Vinn_meadow_2016_G9.jpg",
+      "width": 1920,
+      "height": 1232
+    }
+  ],
+  "afternoon": [
+    {
+      "file": "murlough-bay.webp",
+      "author": {
+        "name": "Salvatore Gerace"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Murlough_bay_(48770060832).jpg",
+      "width": 1920,
+      "height": 1276
+    },
+    {
+      "file": "crete-coast.webp",
+      "author": {
+        "name": "Jebulon",
+        "url": "https://commons.wikimedia.org/wiki/User:Jebulon"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Komos_site_baie_Cr%C3%A8te.jpg",
+      "width": 1920,
+      "height": 1230
+    },
+    {
+      "file": "kuznetsk-alatau.webp",
+      "author": {
+        "name": "Dmitry A. Mottl",
+        "url": "https://commons.wikimedia.org/wiki/User:Dmottl"
+      },
+      "license": {
+        "name": "Public domain",
+        "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Kuznetsk_Alatau_1.jpg",
+      "width": 1920,
+      "height": 1177
+    },
+    {
+      "file": "lonely-wilderness.webp",
+      "author": {
+        "name": "David Marcu"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Alone_in_the_unspoilt_wilderness_(Unsplash).jpg",
+      "width": 1920,
+      "height": 1275
+    }
+  ],
+  "evening": [
+    {
+      "file": "matterhorn.webp",
+      "author": {
+        "name": "Sam Ferrara"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Matterhorn_sunset_2016_(Unsplash).jpg",
+      "width": 1920,
+      "height": 1280
+    },
+    {
+      "file": "mount-fuji.webp",
+      "author": {
+        "name": "Romain Guy from San Francisco, USA"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Mount_Fuji_at_sunset%2C_March_2025.jpg",
+      "width": 1920,
+      "height": 1280
+    },
+    {
+      "file": "margarita-island.webp",
+      "author": {
+        "name": "Wilfredo Rodríguez (Wilfredor)"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Backlit_Margarita_Island_Sunset_in_Las_Guevaras%2C_Venezuela_CaptureNX2.jpg",
+      "width": 1920,
+      "height": 1293
+    },
+    {
+      "file": "mount-rainier.webp",
+      "author": {
+        "name": "Caleb Riston",
+        "url": "https://commons.wikimedia.org/wiki/User:FriendlyToaster"
+      },
+      "license": {
+        "name": "CC0 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "source": "https://commons.wikimedia.org/wiki/File:Rainier20200906.jpg",
+      "width": 1920,
+      "height": 1280
+    }
+  ]
+}

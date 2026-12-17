@@ -68,6 +68,8 @@ const unwanted = [
   // painted on it, a car under a sunset, a painting, nine photos in one.
   /\b(?:aircraft|automobiles?|artworks?|paintings?|montages?)\b/i,
   /\bblack and white photographs?\b/i,
+  // Free because its author died long ago, like a star chart or a lithograph.
+  /^PD-(?:old|art)\b/i,
   // Somebody can be recognized, and has a say in where the photo is shown.
   /^personality rights warning$/i,
   // Commons may delete it soon.

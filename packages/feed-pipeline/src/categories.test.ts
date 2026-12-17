@@ -35,6 +35,8 @@ test.each([
   "Automobiles in Germany photographed in 2021",
   "Artworks with Wikidata item",
   "1856 paintings from Sweden",
+  "PD-old-100-expired",
+  "PD-Art (PD-old-auto-expired)",
   "Featured montages",
   "Black and white photographs of the Alps",
   "Personality rights warning",
