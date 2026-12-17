@@ -1,4 +1,5 @@
 import { widgetVisibility } from "@momentum/core";
+import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import { useSetting } from "../platform/PlatformProvider.tsx";
 import type { WidgetDefinition, WidgetPlace } from "../widgets/registry.ts";
 
@@ -25,5 +26,11 @@ export function WidgetArea({
 
 function WidgetSlot({ widget }: { readonly widget: WidgetDefinition }) {
   const visible = useSetting(widgetVisibility[widget.id]);
-  return visible && <widget.component />;
+  return (
+    visible && (
+      <ErrorBoundary>
+        <widget.component />
+      </ErrorBoundary>
+    )
+  );
 }

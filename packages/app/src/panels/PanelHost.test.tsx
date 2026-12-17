@@ -1,20 +1,27 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { settings } from "@momentum/core";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, expect, test } from "vitest";
-import { Panel, PanelHost } from "./PanelHost.tsx";
+import { afterEach, expect, test, vi } from "vitest";
+import english from "../i18n/en.json" with { type: "json" };
+import { createFullStorage } from "../testing/full-storage.ts";
+import { renderInApp } from "../testing/render-in-app.tsx";
+import { Panel } from "./PanelHost.tsx";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
-const openPanels = () => {
-  render(
-    <PanelHost>
+// The styles that keep the panel buttons clickable are not loaded here.
+const user = userEvent.setup({ pointerEventsCheck: 0 });
+const showPanels = (options?: Parameters<typeof renderInApp>[1]) =>
+  renderInApp(
+    <>
       <Panel title="Settings" side="left" />
       <Panel title="Tasks" side="right" />
-    </PanelHost>,
+    </>,
+    options,
   );
-  // The styles that keep the panel buttons clickable are not loaded here.
-  return userEvent.setup({ pointerEventsCheck: 0 });
-};
 
 /** An open panel hides the rest of the page from assistive technology. */
 const button = (name: string) =>
@@ -26,7 +33,7 @@ const openTitles = () =>
     .map((panel) => panel.querySelector("h2")?.textContent);
 
 test("one click goes from an open panel to another one", async () => {
-  const user = openPanels();
+  await showPanels();
   await user.click(button("Tasks"));
   expect(openTitles()).toEqual(["Tasks"]);
 
@@ -36,7 +43,7 @@ test("one click goes from an open panel to another one", async () => {
 });
 
 test("Escape closes the panel and returns focus to its button", async () => {
-  const user = openPanels();
+  await showPanels();
   await user.click(button("Settings"));
   await user.keyboard("{Escape}");
 
@@ -45,9 +52,38 @@ test("Escape closes the panel and returns focus to its button", async () => {
 });
 
 test("a click on the dimmed page closes the panel", async () => {
-  const user = openPanels();
+  await showPanels();
   await user.click(button("Tasks"));
   await user.click(document.querySelector("[data-slot=sheet-overlay]")!);
 
+  await waitFor(() => expect(openTitles()).toEqual([]));
+});
+
+test("an open panel covers the notices of the page, so it has them too", async () => {
+  const app = await showPanels({ storage: createFullStorage() });
+  await user.click(button("Tasks"));
+  const notices = within(screen.getByRole("dialog")).getByRole("status");
+  expect(notices.childNodes).toHaveLength(0);
+
+  await act(() => app.settings.save(settings.name, "Ada"));
+
+  expect(notices.textContent).toContain("Not saved: your name");
+});
+
+test("a panel whose content fails says so and can be closed", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  function Broken(): never {
+    throw new Error("Broken on purpose");
+  }
+  await renderInApp(
+    <Panel title="Tasks" side="right">
+      <Broken />
+    </Panel>,
+  );
+
+  await user.click(button("Tasks"));
+  expect(screen.getByRole("alert").textContent).toBe(english.notices.failed);
+
+  await user.click(button("Close"));
   await waitFor(() => expect(openTitles()).toEqual([]));
 });

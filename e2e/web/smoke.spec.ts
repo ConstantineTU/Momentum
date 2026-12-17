@@ -1,13 +1,16 @@
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
+import { addBookmark, openLinks } from "../support/bookmarks.ts";
 import { test } from "../support/demo-test.ts";
+import { changeSettingsAndReload } from "../support/settings.ts";
+import { addTasks } from "../support/tasks.ts";
+import { changeCityAndReload, searchForBrest } from "../support/weather.ts";
 
-const storeLanguage = (page: Page, language: string) =>
-  page.evaluate(
-    (record) =>
-      localStorage.setItem("momentum:v1:sync:settings/language", record),
-    JSON.stringify({ schema: 1, data: language }),
-  );
+const storeSetting = (page: Page, name: string, data: unknown) =>
+  page.evaluate(([key, record]) => localStorage.setItem(key, record), [
+    `momentum:v1:sync:settings/${name}`,
+    JSON.stringify({ schema: 1, data }),
+  ] as const);
 
 test("the demo is accessible and fits the screen", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
@@ -22,24 +25,99 @@ test("the demo is accessible and fits the screen", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("every button on a phone is big enough for a finger", async ({
+test("the page shows the time, the date, a greeting and a quote", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 14, 13, 5, 9));
+  await page.reload();
+
+  await expect(page.getByText("13:05", { exact: true })).toBeVisible();
+  await expect(page.getByText("Monday, December 14")).toBeVisible();
+  await expect(page.getByText("Good afternoon,")).toBeVisible();
+  await expect(page.getByRole("figure")).toBeVisible();
+});
+
+// Playwright's Firefox closes a tab without telling the page, so this one reloads.
+test("a name typed right before the page goes away is kept", async ({
+  page,
+}) => {
+  const nameField = page.getByRole("textbox", { name: "Your name" });
+  await nameField.fill("Anna");
+  await page.reload();
+
+  await expect(nameField).toHaveValue("Anna");
+});
+
+test("the clock stays in the middle whatever the quote takes up", async ({
   isMobile,
   page,
 }) => {
-  test.skip(!isMobile, "Buttons are smaller where there is a mouse.");
+  test.skip(isMobile, "A phone has no room to spare.");
+  const clock = page.locator("time");
+  const place = await clock.boundingBox();
+  await storeSetting(page, "widgets/quote", false);
+  await page.reload();
+
+  await expect(page.getByRole("figure")).toBeHidden();
+  await expect(clock).toBeVisible();
+  expect(await clock.boundingBox()).toEqual(place);
+});
+
+test("every control on a phone is big enough for a finger", async ({
+  isMobile,
+  page,
+}) => {
+  test.skip(!isMobile, "Controls are smaller where there is a mouse.");
+  const smallControls = () =>
+    page
+      .getByRole("button")
+      .or(page.getByRole("textbox"))
+      .or(page.getByRole("tab"))
+      .or(page.getByRole("combobox"))
+      .or(page.getByRole("option"))
+      .evaluateAll((controls) =>
+        controls
+          .map((control) => ({
+            name: control.getAttribute("aria-label") ?? control.textContent,
+            size: control.getBoundingClientRect(),
+          }))
+          .filter(({ size }) => size.width < 44 || size.height < 44)
+          .map(({ name }) => name),
+      );
+  // A menu is smaller while it opens.
+  const expectBigControls = () => expect.poll(smallControls).toEqual([]);
+
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+  await expectBigControls();
 
-  const smallButtons = await page.getByRole("button").evaluateAll((buttons) =>
-    buttons
-      .map((button) => ({
-        name: button.getAttribute("aria-label"),
-        size: button.getBoundingClientRect(),
-      }))
-      .filter(({ size }) => size.width < 44 || size.height < 44)
-      .map(({ name }) => name),
-  );
+  await addTasks(page, "Buy milk");
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByRole("button", { name: "All tasks" })).toBeVisible();
+  await expectBigControls();
 
-  expect(smallButtons).toEqual([]);
+  await page.reload();
+  await openLinks(page);
+  await addBookmark(page, "example.com");
+  await expect(page.getByRole("link", { name: "example.com" })).toBeVisible();
+  await page.getByRole("button", { name: "New bookmark" }).click();
+  await expectBigControls();
+
+  await page.reload();
+  await searchForBrest(page);
+  await expectBigControls();
+});
+
+test("the search for a city is accessible", async ({ page }) => {
+  await searchForBrest(page);
+  await expectAccessible(page);
+
+  await page.getByRole("combobox").fill("Qwertyzxcv");
+  await expect(page.getByRole("alert")).toHaveText("City not found");
+  await expectAccessible(page);
+});
+
+test("the weather moves to the chosen city", async ({ page }) => {
+  await changeCityAndReload(page);
 });
 
 test("one click goes from an open panel to another one", async ({
@@ -73,13 +151,17 @@ test("an open panel is accessible and gives focus back on Escape", async ({
   await expect(settings).toBeFocused();
 });
 
+test("settings survive a reload", async ({ page }) => {
+  await changeSettingsAndReload(page);
+});
+
 test("an open tab follows a setting that another one stores", async ({
   context,
   page,
 }) => {
   const otherTab = await context.newPage();
   await otherTab.goto("./");
-  await storeLanguage(otherTab, "ru");
+  await storeSetting(otherTab, "language", "ru");
 
   await expect(page.getByRole("button", { name: "Настройки" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
@@ -102,7 +184,7 @@ test("Back brings the page up to date, even one that the browser kept", async ({
   await page.goto("https://example.com/");
   const otherTab = await context.newPage();
   await otherTab.goto("./");
-  await storeLanguage(otherTab, "ru");
+  await storeSetting(otherTab, "language", "ru");
 
   // page.goBack() fails in Firefox when the kept page starts anew.
   await page.evaluate(() => void setTimeout(() => history.back()));

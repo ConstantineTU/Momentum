@@ -5,15 +5,112 @@
     "settings": "Settings",
     "todolist": "Tasks"
   },
+  "settings": {
+    "language": "Language",
+    "show": "Show on the page"
+  },
+  "languages": {
+    "en": "English",
+    "ru": "Русский"
+  },
+  "widgets": {
+    "time": "Time",
+    "date": "Date",
+    "greeting": "Greeting",
+    "quote": "Quote",
+    "weather": "Weather",
+    "audio": "Music",
+    "todolist": "Tasks"
+  },
+  "greeting": {
+    "night": "Good night,",
+    "morning": "Good morning,",
+    "afternoon": "Good afternoon,",
+    "evening": "Good evening,",
+    "name": "Your name",
+    "namePlaceholder": "[Enter name]"
+  },
+  "quote": {
+    "text": "“{{quote}}”",
+    "next": "New quote"
+  },
+  "weather": {
+    "city": "City",
+    "place": "City: {{name}}",
+    "places": "Cities with this name",
+    "enterCity": "Enter city name",
+    "notFound": "City not found",
+    "offline": "No connection to the weather service",
+    "updated": "Updated {{age}}",
+    "wind": "Wind",
+    "humidity": "Humidity",
+    "codes": {
+      "0": "Clear sky",
+      "1": "Mainly clear",
+      "2": "Partly cloudy",
+      "3": "Overcast",
+      "45": "Fog",
+      "48": "Freezing fog",
+      "51": "Light drizzle",
+      "53": "Drizzle",
+      "55": "Heavy drizzle",
+      "56": "Light freezing drizzle",
+      "57": "Heavy freezing drizzle",
+      "61": "Slight rain",
+      "63": "Rain",
+      "65": "Heavy rain",
+      "66": "Light freezing rain",
+      "67": "Heavy freezing rain",
+      "71": "Slight snow",
+      "73": "Snow",
+      "75": "Heavy snow",
+      "77": "Snow grains",
+      "80": "Slight showers",
+      "81": "Showers",
+      "82": "Heavy showers",
+      "85": "Slight snow showers",
+      "86": "Heavy snow showers",
+      "95": "Thunderstorm",
+      "96": "Thunderstorm with slight hail",
+      "99": "Thunderstorm with heavy hail"
+    }
+  },
+  "todolist": {
+    "active": "Active",
+    "done": "Done",
+    "new": "New task",
+    "empty": "No tasks here",
+    "clear": "Clear",
+    "clearDone": "Done tasks",
+    "clearAll": "All tasks"
+  },
+  "links": {
+    "new": "New bookmark",
+    "title": "Title (optional)",
+    "address": "Address",
+    "badAddress": "This is not a web address. Try one like example.com.",
+    "save": "Save"
+  },
+  "delete": "Delete: {{name}}",
   "credits": {
     "source": "Source on GitHub",
     "origin": "Started at RS School in 2021"
   },
   "notices": {
-    "notLoaded": "Your settings could not be read, so the page shows the defaults. Reload it to try again.",
-    "readOnly": "A newer version of Momentum has changed these settings. Update this one to edit them here.",
-    "setAside": "Could not be read: {{names}}. A copy is kept, and the default is used for now.",
-    "unsaved": "Not saved: {{names}}. The previous value is back."
+    "notLoaded": {
+      "settings": "Your settings could not be read, so the page shows the defaults. Reload it to try again.",
+      "localData": "Your tasks and bookmarks could not be read. Reload the page to try again."
+    },
+    "readOnly": {
+      "settings": "A newer version of Momentum has changed these settings. Update this one to edit them here.",
+      "localData": "A newer version of Momentum has changed your tasks and bookmarks. Update this one to edit them here."
+    },
+    "setAside": {
+      "settings": "Could not be read: {{names}}. A copy is kept, and the default is used for now.",
+      "localData": "Some of your data could not be read: {{names}}. A copy is kept."
+    },
+    "unsaved": "Not saved: {{names}}. The previous value is back.",
+    "failed": "This part of the page has failed. Reload the page to try again."
   },
   "data": {
     "language": "language",
@@ -21,6 +118,8 @@
     "openverse-tags": "photo tags",
     "name": "your name",
     "weather-place": "city for the weather",
-    "widgets": "visible widgets"
+    "widgets": "visible widgets",
+    "todos": "tasks",
+    "bookmarks": "bookmarks"
   }
 }

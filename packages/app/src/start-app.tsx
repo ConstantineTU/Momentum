@@ -2,8 +2,8 @@ import type { StoragePort } from "@momentum/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { createPlatform } from "./platform/create-platform.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
-import { createSettings } from "./stores/settings.ts";
 import { widgets } from "./widgets/registry.ts";
 
 /**
@@ -18,21 +18,27 @@ function restartWhenRestored({ persisted }: PageTransitionEvent): void {
 /** Where both shells begin: each brings its storage and its differences. */
 export async function startApp(
   container: Element,
-  platform: {
+  {
+    storage,
+    shell,
+  }: {
     readonly storage: StoragePort;
     readonly shell: ShellCapabilities;
   },
 ): Promise<void> {
   window.addEventListener("pageshow", restartWhenRestored);
 
-  const { storage, shell } = platform;
-  const settings = createSettings(storage);
+  const platform = createPlatform(storage, shell);
   // A storage that cannot be read leaves the defaults, not an empty page.
-  await settings.load().catch(reportError);
+  await Promise.all(
+    [platform.settings, platform.localData].map((store) =>
+      store.load().catch(reportError),
+    ),
+  );
 
   createRoot(container).render(
     <StrictMode>
-      <App shell={shell} settings={settings} widgets={widgets} />
+      <App platform={platform} widgets={widgets} />
     </StrictMode>,
   );
 }

@@ -1,6 +1,7 @@
 import { ListChecksIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Panel } from "../../panels/PanelHost.tsx";
+import { TodoPanel } from "./TodoPanel.tsx";
 
 export function Todolist() {
   const [translate] = useTranslation();
@@ -9,6 +10,8 @@ export function Todolist() {
       title={translate("panels.todolist")}
       side="right"
       icon={<ListChecksIcon />}
-    />
+    >
+      <TodoPanel />
+    </Panel>
   );
 }

@@ -1,23 +1,27 @@
-import { useSyncExternalStore } from "react";
+import type { RecordStore } from "@momentum/core";
+import { type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type english from "../i18n/en.json";
-import { useSettings, useShell } from "../platform/PlatformProvider.tsx";
+import { useLocalData, useSettings } from "../platform/PlatformProvider.tsx";
 
 /**
- * What the notices call a stored record: the part of its key after the area,
- * which is the same for a group of records such as the widget switches.
+ * What the notices call a stored record. Settings have names of their own;
+ * tasks go by the name of their list, and so do the widget switches.
  */
-export const dataName = (key: string) =>
-  key.split("/")[1] as keyof typeof english.data;
+export function dataName(key: string) {
+  const [group, name] = key.split("/");
+  return (group === "settings" ? name : group) as keyof typeof english.data;
+}
 
-/** Everything the app has to say about itself, the most important first. */
-export function NoticeBar({ className }: { readonly className?: string }) {
+/** What the app has to say about one of its stores, the most important first. */
+function useStoreNotices(
+  store: RecordStore,
+  data: "settings" | "localData",
+): readonly (string | false)[] {
   const [translate, i18n] = useTranslation();
-  const { notice } = useShell();
-  const settings = useSettings();
   const { loaded, readOnly, setAside, unsaved } = useSyncExternalStore(
-    settings.subscribe,
-    settings.getState,
+    store.subscribe,
+    store.getState,
   );
 
   const listNames = (keys: readonly string[]) => {
@@ -26,17 +30,31 @@ export function NoticeBar({ className }: { readonly className?: string }) {
     );
     return new Intl.ListFormat(i18n.language).format(names);
   };
-  const messages = [
-    !loaded && translate("notices.notLoaded"),
-    readOnly && translate("notices.readOnly"),
+  return [
+    !loaded && translate(`notices.notLoaded.${data}`),
+    readOnly && translate(`notices.readOnly.${data}`),
     setAside.length > 0 &&
-      translate("notices.setAside", { names: listNames(setAside) }),
+      translate(`notices.setAside.${data}`, { names: listNames(setAside) }),
     // While the area is read-only, its own notice says why nothing is saved.
     unsaved.length > 0 &&
       !readOnly &&
       translate("notices.unsaved", { names: listNames(unsaved) }),
-    notice,
-  ].filter(Boolean);
+  ];
+}
+
+export function NoticeBar({
+  notice,
+  className,
+}: {
+  /** Comes after what the stores have to say. */
+  readonly notice?: ReactNode;
+  readonly className?: string;
+}) {
+  const aboutSettings = useStoreNotices(useSettings(), "settings");
+  const aboutLocalData = useStoreNotices(useLocalData(), "localData");
+  const messages = [...aboutSettings, ...aboutLocalData, notice].filter(
+    Boolean,
+  );
 
   // The region stays when it is empty, so that screen readers announce what
   // appears in it.

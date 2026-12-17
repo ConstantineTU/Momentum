@@ -1,6 +1,8 @@
 import { expect } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
 import { extensionUrl, test } from "../support/extension-test.ts";
+import { changeSettingsAndReload } from "../support/settings.ts";
+import { changeCityAndReload } from "../support/weather.ts";
 
 test("a new tab is the page of the extension", async ({ page }) => {
   await page.goto("chrome://newtab/");
@@ -27,6 +29,10 @@ test("Chrome's own style for extension pages does not change the text", async ({
   expect(style.fontSize).toBe("16px");
 });
 
+test("settings survive a reload", async ({ page }) => {
+  await changeSettingsAndReload(page);
+});
+
 test("an open tab follows a setting that another one stores", async ({
   context,
   page,
@@ -40,19 +46,21 @@ test("an open tab follows a setting that another one stores", async ({
   await expect(page.getByRole("button", { name: "Настройки" })).toBeVisible();
 });
 
-test("requests to the outside world are answered by the test", async ({
+test("a name typed right before the tab closes is in the next one", async ({
   context,
   page,
 }) => {
-  await context.route("https://api.open-meteo.com/**", (route) =>
-    route.fulfill({ json: { from: "the test" } }),
-  );
+  await page.getByRole("textbox", { name: "Your name" }).fill("Anna");
+  const nextTab = await context.newPage();
+  await page.close();
 
-  const answer = await page.evaluate(() =>
-    fetch("https://api.open-meteo.com/v1/forecast").then((response) =>
-      response.json(),
-    ),
+  await nextTab.goto(extensionUrl);
+  await expect(nextTab.getByRole("textbox", { name: "Your name" })).toHaveValue(
+    "Anna",
   );
+});
 
-  expect(answer).toEqual({ from: "the test" });
+// The requests have to get past the security policy of the extension.
+test("the weather moves to the chosen city", async ({ page }) => {
+  await changeCityAndReload(page);
 });

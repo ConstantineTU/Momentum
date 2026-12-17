@@ -4,8 +4,9 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./App.tsx";
+import english from "./i18n/en.json" with { type: "json" };
+import { createPlatform } from "./platform/create-platform.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
-import { createSettings } from "./stores/settings.ts";
 import { type WidgetDefinition, widgets } from "./widgets/registry.ts";
 
 afterEach(() => {
@@ -24,23 +25,27 @@ const openApp = async (options: {
   );
   const storage = createMemoryStorage();
   await storage.sync.write(options.stored ?? {});
-  const store = createSettings(storage);
-  await store.load();
-  render(
-    <App
-      shell={{ linkTarget: "_self", ...options.shell }}
-      settings={store}
-      widgets={options.widgets ?? widgets}
-    />,
-  );
-  return { storage, store };
+  const platform = createPlatform(storage, {
+    linkTarget: "_self",
+    ...options.shell,
+  });
+  await platform.settings.load();
+  await platform.localData.load();
+  render(<App platform={platform} widgets={options.widgets ?? widgets} />);
+  return { storage, store: platform.settings };
 };
 
-/** The name of everything that can be pressed or followed. */
+/**
+ * The name of everything that can be pressed, followed or filled in. What says
+ * which language it is in, such as the source of the weather, keeps it.
+ */
 const visibleStrings = () =>
-  [...screen.getAllByRole("button"), ...screen.getAllByRole("link")].map(
-    (element) => element.getAttribute("aria-label") ?? element.textContent,
-  );
+  ["button", "link", "textbox"]
+    .flatMap((role) => screen.getAllByRole(role))
+    .filter((element) => !element.hasAttribute("lang"))
+    .map(
+      (element) => element.getAttribute("aria-label") ?? element.textContent,
+    );
 
 test.each([
   { browserLanguage: "ru-RU", locale: "ru", settingsButton: "Настройки" },
@@ -67,12 +72,7 @@ test("the chosen language wins over the language of the browser", async () => {
 });
 
 test("a new language changes every string and leaves the focused field alone", async () => {
-  const { store } = await openApp({
-    widgets: [
-      ...widgets,
-      { id: "greeting", place: "center", component: () => <input /> },
-    ],
-  });
+  const { store } = await openApp({});
   const field = screen.getByRole("textbox");
   field.focus();
   const before = visibleStrings();
@@ -108,6 +108,20 @@ test("a hidden widget is not mounted", async () => {
   await act(() => store.save(widgetVisibility.time, false));
   expect(unmounted).toHaveBeenCalledOnce();
   expect(screen.queryByText("13:42")).toBeNull();
+});
+
+test("a widget that fails leaves the rest of the page alone", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  function Broken(): never {
+    throw new Error("Broken on purpose");
+  }
+  await openApp({
+    widgets: [{ id: "quote", place: "footer", component: Broken }, ...widgets],
+  });
+
+  expect(screen.getByRole("alert").textContent).toBe(english.notices.failed);
+  screen.getByRole("button", { name: "Settings" });
+  screen.getByRole("button", { name: "Tasks" });
 });
 
 test("hiding the task list takes its button away", async () => {

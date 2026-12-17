@@ -2,9 +2,11 @@
 
 What automated tests cannot see, or cannot see in every browser. Before a merge, go through the sections whose features the branch changes, in the release builds of `npm run build`:
 
-- **Chrome:** `chrome://extensions` → Developer mode → Load unpacked → `apps/extension/.output/chrome-mv3`.
-- **Firefox:** `about:debugging#/runtime/this-firefox` → Load Temporary Add-on → `apps/extension/.output/firefox-mv3/manifest.json`.
-- **Demo:** `npm run preview --workspace @momentum/web`, on a desktop and on a phone.
+- **Chrome:** `npx web-ext run --target chromium --source-dir apps/extension/.output/chrome-mv3`
+- **Firefox:** `npx web-ext run --source-dir apps/extension/.output/firefox-mv3`
+- **Demo:** `npm run preview --workspace @momentum/web` on a desktop. A phone needs the published demo: over plain HTTP a browser does not let the page make IDs for new tasks and bookmarks.
+
+Both browsers open with a fresh profile that goes away with the window. Where a step restarts the browser, install the extension into a profile that stays: `chrome://extensions` → Developer mode → Load unpacked, or `about:debugging#/runtime/this-firefox` → Load Temporary Add-on, which Firefox keeps until it closes.
 
 A dash means that the feature does not exist there.
 

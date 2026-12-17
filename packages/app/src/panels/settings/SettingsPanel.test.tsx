@@ -1,0 +1,102 @@
+import { settings, widgetVisibility } from "@momentum/core";
+import { createMemoryStorage } from "@momentum/core/testing";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { afterEach, expect, test } from "vitest";
+import { Layout } from "../../layout/Layout.tsx";
+import { renderInApp } from "../../testing/render-in-app.tsx";
+import { widgets } from "../../widgets/registry.ts";
+
+afterEach(cleanup);
+
+const openSettings = async (
+  options: Parameters<typeof renderInApp>[1] = {},
+  name = "Settings",
+) => {
+  const app = await renderInApp(<Layout widgets={widgets} />, options);
+  await userEvent.click(screen.getByRole("button", { name }));
+  return { ...app, panel: within(screen.getByRole("dialog", { name })) };
+};
+/** The page behind the open panel, which is hidden from screen readers. */
+const quote = () => screen.queryByRole("figure", { hidden: true });
+
+test("every widget of the page has a switch, and all are on at first", async () => {
+  const { panel } = await openSettings();
+
+  const switches = panel.getAllByRole("switch");
+  expect(switches).toHaveLength(widgets.length);
+  for (const item of switches) {
+    expect(item.getAttribute("aria-checked")).toBe("true");
+  }
+  panel.getByRole("switch", { name: "Quote" });
+});
+
+test("a widget that is switched off is gone, here and in other tabs", async () => {
+  const storage = createMemoryStorage();
+  const { panel } = await openSettings({ storage });
+  expect(quote()).not.toBeNull();
+
+  await userEvent.click(panel.getByRole("switch", { name: "Quote" }));
+
+  expect(quote()).toBeNull();
+  expect(await storage.sync.list("")).toEqual({
+    [widgetVisibility.quote.key]: { schema: 1, data: false },
+  });
+
+  // Another tab on the same storage.
+  cleanup();
+  await renderInApp(<Layout widgets={widgets} />, { storage });
+  expect(quote()).toBeNull();
+});
+
+test("without the task list its button is gone too", async () => {
+  const { panel } = await openSettings();
+
+  await userEvent.click(panel.getByRole("switch", { name: "Tasks" }));
+
+  expect(
+    screen.queryByRole("button", { name: "Tasks", hidden: true }),
+  ).toBeNull();
+});
+
+test("a new language shows at once, in the panel as well", async () => {
+  const { storage } = await openSettings();
+  const language = screen.getByRole("group", { name: "Language" });
+  expect(
+    within(language).getByRole("radio", { name: "English" }),
+  ).toHaveProperty("checked", true);
+
+  await userEvent.click(
+    within(language).getByRole("radio", { name: "Русский" }),
+  );
+
+  const panel = within(screen.getByRole("dialog", { name: "Настройки" }));
+  panel.getByRole("group", { name: "Язык" });
+  panel.getByRole("switch", { name: "Цитата" });
+  expect(await storage.sync.list("")).toEqual({
+    [settings.language.key]: { schema: 1, data: "ru" },
+  });
+});
+
+test("the keyboard reaches every switch, uses it and leaves", async () => {
+  const { panel } = await openSettings();
+  const switches = panel.getAllByRole("switch");
+
+  // The chosen language has the focus when the panel opens.
+  expect(document.activeElement).toBe(
+    panel.getByRole("radio", { name: "English" }),
+  );
+  for (const item of switches) {
+    await userEvent.tab();
+    expect(document.activeElement).toBe(item);
+  }
+  await userEvent.keyboard(" ");
+  expect(switches.at(-1)!.getAttribute("aria-checked")).toBe("false");
+
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Settings" }),
+    ),
+  );
+});
