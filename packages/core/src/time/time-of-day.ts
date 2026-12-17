@@ -1,4 +1,4 @@
-const timesOfDay = ["night", "morning", "afternoon", "evening"] as const;
+export const timesOfDay = ["night", "morning", "afternoon", "evening"] as const;
 
 export type TimeOfDay = (typeof timesOfDay)[number];
 
