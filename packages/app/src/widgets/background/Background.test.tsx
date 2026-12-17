@@ -1,4 +1,9 @@
-import { type TimeOfDay, timeOfDay } from "@momentum/core";
+import {
+  type FileStore,
+  settings,
+  type TimeOfDay,
+  timeOfDay,
+} from "@momentum/core";
 import { createMemoryStorage } from "@momentum/core/testing";
 import {
   act,
@@ -12,6 +17,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import bundled from "../../assets/backgrounds/backgrounds.json" with { type: "json" };
 import { renderInApp } from "../../testing/render-in-app.tsx";
+import { createTestFiles } from "../../testing/test-files.ts";
 import { Background } from "./Background.tsx";
 
 const noon = new Date(2026, 11, 17, 12, 0);
@@ -282,4 +288,128 @@ test("a photo of nobody in particular has no link to its author", async () => {
     .getAllByRole("link")
     .map((link) => link.textContent);
   expect(names).toEqual(["CC BY-SA 4.0", "Wikimedia Commons"]);
+});
+
+describe("own photos", () => {
+  const ownSource = {
+    [settings.backgroundSource.key]: { schema: 1, data: "own-photos" },
+  };
+  let files: FileStore;
+  const add = (...names: string[]) =>
+    act(async () => {
+      for (const name of names) {
+        await files.add(
+          { id: name, name, size: 1, createdAt: Date.now(), preview: "" },
+          new File([], name),
+        );
+      }
+    });
+  const open = (stored = ownSource) =>
+    renderInApp(<Background />, { files, stored, storedLocally: cachedFeed });
+  const expectShown = (name: string) =>
+    waitFor(() => expect(shownPicture()).toBe(name));
+
+  beforeEach(() => {
+    files = createTestFiles();
+    vi.spyOn(URL, "createObjectURL").mockImplementation(
+      (content) => `blob:${(content as File).name}`,
+    );
+  });
+
+  test("have no author to name, and the arrows go through all of them", async () => {
+    await add("one", "two", "three");
+    const { list } = files;
+    vi.spyOn(files, "list").mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return list();
+    });
+    startAt(2, 3);
+    await open();
+    await expectShown("blob:three");
+    screen.getByText("Your photo");
+    expect(screen.queryAllByRole("link")).toEqual([]);
+    // No landscape on the way to it.
+    expect(asked).toEqual(["blob:three"]);
+
+    await user().click(arrow("Next photo"));
+    await expectShown("blob:one");
+    // They suit any time of day.
+    vi.setSystemTime(new Date(2026, 11, 17, 23, 0));
+    await user().click(arrow("Next photo"));
+    await expectShown("blob:two");
+  });
+
+  test("leave the page to the landscapes until there is one", async () => {
+    startAt(0, 3);
+    await open();
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+
+    await add("one");
+    await expectShown("blob:one");
+
+    // The next ones wait for an arrow.
+    await add("two");
+    await settle();
+    await expectShown("blob:one");
+    await user().click(arrow("Next photo"));
+    await expectShown("blob:two");
+  });
+
+  test("come and go with the choice in the settings", async () => {
+    await add("one");
+    startAt(0, 3);
+    const app = await open({});
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    const choose = (source: "own-photos" | "feed") =>
+      act(() => app.settings.save(settings.backgroundSource, source));
+
+    await choose("own-photos");
+    await expectShown("blob:one");
+    await choose("feed");
+    await expectShown("afternoon-1");
+    // The address of a covered photo is gone, so it needs a new one.
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    await choose("own-photos");
+    await expectShown("blob:one");
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
+  });
+
+  test("do not stay on the page when they are deleted", async () => {
+    await add("one", "two");
+    startAt(0, 2);
+    await open();
+    await expectShown("blob:one");
+
+    await act(() => files.remove("one"));
+    await expectShown("blob:two");
+    await act(() => files.remove("two"));
+    await waitFor(() => expect(author()).toMatch(/^afternoon/));
+  });
+
+  test("give way to each other when one cannot be read", async () => {
+    await add("one", "two");
+    const { read } = files;
+    vi.spyOn(files, "read").mockImplementation(async (fileId) =>
+      fileId === "one" ? null : read(fileId),
+    );
+    startAt(0, 2);
+    await open();
+
+    await expectShown("blob:two");
+  });
+
+  test("leave the memory once another picture covers them", async () => {
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    await add("one", "two");
+    startAt(0, 2);
+    await open();
+    await expectShown("blob:one");
+    await user().click(arrow("Next photo"));
+    await expectShown("blob:two");
+    expect(revoke).not.toHaveBeenCalled();
+
+    fireEvent.animationEnd([...document.querySelectorAll("img")].at(-1)!);
+
+    expect(revoke.mock.calls).toEqual([["blob:one"]]);
+  });
 });

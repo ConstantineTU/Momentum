@@ -1,5 +1,6 @@
 import {
   createRecordStore,
+  type FileStore,
   localRecords,
   settingRecords,
   type StoragePort,
@@ -11,6 +12,7 @@ import type { ShellCapabilities } from "./shell-capabilities.ts";
 export const createPlatform = (
   { sync, local }: StoragePort,
   shell: ShellCapabilities,
+  files: FileStore,
 ): Platform => ({
   shell,
   settings: createRecordStore({
@@ -24,4 +26,5 @@ export const createPlatform = (
     records: localRecords,
   }),
   cache: local,
+  files,
 });

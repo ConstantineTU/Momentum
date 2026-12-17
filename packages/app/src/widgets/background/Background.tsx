@@ -36,7 +36,7 @@ export function Background() {
             <Icon />
           </Button>
         ))}
-        {shown && <Attribution photo={shown.photo} />}
+        {shown && <Attribution credit={shown.credit} />}
       </div>
     </>
   );
@@ -47,6 +47,13 @@ function Picture({ url }: { readonly url: string }) {
   const [layers, setLayers] = useState([{ key: 0, url }]);
   const top = layers.at(-1)!;
   if (top.url !== url) setLayers([...layers, { key: top.key + 1, url }]);
+  const removeBelow = (upper: number) => {
+    for (const { key, url: covered } of layers) {
+      // Lets go of an own photo. Other addresses do not mind.
+      if (key < upper) URL.revokeObjectURL(covered);
+    }
+    setLayers((all) => all.filter(({ key }) => key >= upper));
+  };
 
   return (
     <div className="fixed inset-0 -z-10">
@@ -56,9 +63,7 @@ function Picture({ url }: { readonly url: string }) {
           src={layer.url}
           alt=""
           className="absolute inset-0 size-full animate-in object-cover duration-1000 fade-in-0"
-          onAnimationEnd={() =>
-            setLayers((all) => all.filter(({ key }) => key >= layer.key))
-          }
+          onAnimationEnd={() => removeBelow(layer.key)}
         />
       ))}
     </div>

@@ -2,7 +2,11 @@ import type { RecordStore } from "@momentum/core";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import type english from "../i18n/en.json";
-import { useLocalData, useSettings } from "../platform/PlatformProvider.tsx";
+import {
+  useFileState,
+  useLocalData,
+  useSettings,
+} from "../platform/PlatformProvider.tsx";
 
 /**
  * What the notices call a stored record. Settings have names of their own;
@@ -52,9 +56,14 @@ export function NoticeBar({
 }) {
   const aboutSettings = useStoreNotices(useSettings(), "settings");
   const aboutLocalData = useStoreNotices(useLocalData(), "localData");
-  const messages = [...aboutSettings, ...aboutLocalData, notice].filter(
-    Boolean,
-  );
+  const [translate] = useTranslation();
+  const isOutdated = useFileState() === "outdated";
+  const messages = [
+    ...aboutSettings,
+    ...aboutLocalData,
+    isOutdated && translate("notices.outdatedFiles"),
+    notice,
+  ].filter(Boolean);
 
   // The region stays when it is empty, so that screen readers announce what
   // appears in it.

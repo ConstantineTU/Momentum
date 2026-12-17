@@ -1,6 +1,8 @@
 import {
   type Feed,
+  type FileStore,
   type Photo,
+  type StoredFile,
   type TimeOfDay,
   timeOfDay,
 } from "@momentum/core";
@@ -11,12 +13,27 @@ import { chooseImage, loadImage } from "./image-loader.ts";
 const timeLimit = 4000;
 
 export interface ShownPhoto {
-  readonly photo: Photo;
   /** The address of the picture that has been loaded. */
   readonly url: string;
-  /** Where the arrows go on from. */
-  readonly time: TimeOfDay;
+  /** Nobody has to be named for a photo of the user. */
+  readonly credit: Photo | "own";
+  /** The ID of an own photo, and the page that any other one is from. */
+  readonly origin: string;
+  /** What the arrows go round in, and where they go on from. */
+  readonly set: TimeOfDay | "own";
   readonly index: number;
+}
+
+/** Everything that the background can choose from. */
+export interface PhotoSources {
+  /** Come first. Empty as well when the user has chosen other photos. */
+  readonly ownPhotos: readonly StoredFile[];
+  readonly files: FileStore;
+  readonly feed: Feed | null;
+}
+
+interface Candidate extends Pick<ShownPhoto, "credit" | "origin"> {
+  readonly open: () => Promise<string>;
 }
 
 /** The photos in the package, the last resort of every time of day. */
@@ -34,48 +51,68 @@ const bundledPhotos = (time: TimeOfDay): readonly Photo[] =>
     ],
   }));
 
+const published = (photo: Photo): Candidate => ({
+  credit: photo,
+  origin: photo.source,
+  open: async () =>
+    chooseImage(photo, {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      density: window.devicePixelRatio,
+    }),
+});
+
+const ownPhoto =
+  (files: FileStore) =>
+  ({ id: fileId }: StoredFile): Candidate => ({
+    credit: "own",
+    origin: fileId,
+    // Fails for a photo that another tab has just deleted.
+    open: async () => URL.createObjectURL((await files.read(fileId))!),
+  });
+
+async function load({ open, ...candidate }: Candidate) {
+  const url = await open();
+  await loadImage(url, timeLimit);
+  return { ...candidate, url };
+}
+
 const random = (amount: number) => Math.floor(Math.random() * amount);
 
 /**
- * Finds the photo to show now and loads it. The arrows go round within a time
- * of day; a new one starts anywhere. A picture that does not come gives way to
- * the one after it, and that one to a photo of the package.
+ * Finds the photo to show now and loads it. The arrows go round within the own
+ * photos or within a time of day; another set starts anywhere. A picture that
+ * does not come gives way to the one after it, and that one to a photo of the
+ * package.
  */
 export async function findPhoto(
-  feed: Feed | null,
+  { ownPhotos, files, feed }: PhotoSources,
   last: ShownPhoto | undefined,
   step: 1 | -1,
 ): Promise<ShownPhoto> {
   const time = timeOfDay(new Date());
-  const photos = feed?.photos[time] ?? bundledPhotos(time);
-  const screen = {
-    width: window.innerWidth,
-    height: window.innerHeight,
-    density: window.devicePixelRatio,
-  };
-  const start = last?.time === time ? last.index + step : random(photos.length);
+  const set = ownPhotos.length > 0 ? "own" : time;
+  const candidates =
+    set === "own"
+      ? ownPhotos.map(ownPhoto(files))
+      : (feed?.photos[time] ?? bundledPhotos(time)).map(published);
+  const start =
+    last?.set === set ? last.index + step : random(candidates.length);
   const [first, second] = [start, start + step].map(
-    (index) => ((index % photos.length) + photos.length) % photos.length,
+    (index) =>
+      ((index % candidates.length) + candidates.length) % candidates.length,
   ) as [number, number];
 
-  const load = async (photo: Photo) => {
-    const url = chooseImage(photo, screen);
-    const loaded = await loadImage(url, timeLimit).then(
-      () => true,
-      () => false,
-    );
-    return { url, loaded };
-  };
-
   for (const index of [first, second]) {
-    const photo = photos[index]!;
-    const { url, loaded } = await load(photo);
-    if (loaded) return { photo, url, time, index };
+    const photo = await load(candidates[index]!).catch(() => null);
+    if (photo) return { ...photo, set, index };
   }
-  const spare = bundledPhotos(time).filter(
-    ({ source }) => source !== last?.photo.source,
-  );
-  const photo = spare[random(spare.length)]!;
-  const { url } = await load(photo);
-  return { photo, url, time, index: second };
+
+  const spares = bundledPhotos(time)
+    .map(published)
+    .filter(({ origin }) => origin !== last?.origin);
+  const { open, ...spare } = spares[random(spares.length)]!;
+  const url = await open();
+  await loadImage(url, timeLimit).catch(() => {});
+  return { ...spare, url, set, index: second };
 }

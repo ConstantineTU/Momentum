@@ -7,6 +7,7 @@ import { App } from "./App.tsx";
 import english from "./i18n/en.json" with { type: "json" };
 import { createPlatform } from "./platform/create-platform.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
+import { createTestFiles } from "./testing/test-files.ts";
 import { type WidgetDefinition, widgets } from "./widgets/registry.ts";
 
 afterEach(() => {
@@ -25,10 +26,11 @@ const openApp = async (options: {
   );
   const storage = createMemoryStorage();
   await storage.sync.write(options.stored ?? {});
-  const platform = createPlatform(storage, {
-    linkTarget: "_self",
-    ...options.shell,
-  });
+  const platform = createPlatform(
+    storage,
+    { linkTarget: "_self", ...options.shell },
+    createTestFiles(),
+  );
   await platform.settings.load();
   await platform.localData.load();
   render(<App platform={platform} widgets={options.widgets ?? widgets} />);

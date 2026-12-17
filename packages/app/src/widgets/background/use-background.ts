@@ -1,9 +1,14 @@
-import { readCachedFeed, refreshFeed } from "@momentum/core";
+import { readCachedFeed, refreshFeed, settings } from "@momentum/core";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { fetchInTime } from "../../platform/fetch-in-time.ts";
-import { useCache } from "../../platform/PlatformProvider.tsx";
+import {
+  useCache,
+  useFiles,
+  useSetting,
+} from "../../platform/PlatformProvider.tsx";
 import { findPhoto, type ShownPhoto } from "./find-photo.ts";
+import { useOwnPhotos } from "./use-own-photos.ts";
 
 /** The feed as it was when this tab opened. A newer one is for the next tab. */
 function useFeed() {
@@ -37,20 +42,39 @@ export function useBackground(): {
   readonly loading: boolean;
   readonly turn: (step: 1 | -1) => void;
 } {
+  const files = useFiles();
   const feed = useFeed();
+  const ownWanted = useSetting(settings.backgroundSource) === "own-photos";
+  const own = useOwnPhotos({ enabled: ownWanted });
+  // Until the user has added one, the page shows the feed.
+  const ownPhotos = (ownWanted && own.data) || [];
+
   const [turns, setTurns] = useState<Turns>({ count: 0, step: 1 });
   const photo = useQuery({
-    queryKey: ["background", turns.count],
-    queryFn: () => findPhoto(feed.data ?? null, turns.from, turns.step),
-    enabled: !feed.isPending,
+    queryKey: ["background", ownPhotos.length > 0, turns.count],
+    queryFn: () =>
+      findPhoto(
+        { ownPhotos, files, feed: feed.data ?? null },
+        turns.from,
+        turns.step,
+      ),
+    enabled: !feed.isPending && !(ownWanted && own.isPending),
     placeholderData: keepPreviousData,
     staleTime: Infinity,
+    // The address of an own photo ends with its picture.
+    gcTime: 0,
   });
 
-  return {
-    shown: photo.data,
-    loading: photo.isPending || photo.isFetching,
-    turn: (step) =>
-      setTurns(({ count }) => ({ count: count + 1, step, from: photo.data })),
-  };
+  const shown = photo.data;
+  const loading = photo.isPending || photo.isFetching;
+  const turn = (step: 1 | -1) =>
+    setTurns(({ count }) => ({ count: count + 1, step, from: shown }));
+
+  const isDeleted =
+    shown?.credit === "own" &&
+    ownPhotos.length > 0 &&
+    !ownPhotos.some((file) => file.id === shown.origin);
+  if (isDeleted && !loading) turn(1);
+
+  return { shown, loading, turn };
 }

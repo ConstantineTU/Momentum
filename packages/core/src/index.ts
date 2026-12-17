@@ -7,7 +7,18 @@ export { iconAddress, parseAddress, readableHost } from "./bookmarks/url.ts";
 export { readCachedFeed, refreshFeed } from "./feed/feed-client.ts";
 export type { Feed } from "./feed/feed-schema.ts";
 export type { Photo } from "./photos/photo.ts";
+export {
+  type TabChannel,
+  type TabMessage,
+  tabMessageSchema,
+} from "./ports/channel.ts";
 export type { Fetch } from "./ports/fetch.ts";
+export type {
+  FileArea,
+  FileStore,
+  FileStoreState,
+  StoredFile,
+} from "./ports/files.ts";
 export type {
   StorageArea,
   StorageChange,

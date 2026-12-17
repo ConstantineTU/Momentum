@@ -6,8 +6,29 @@
     "todolist": "Tasks"
   },
   "settings": {
+    "main": "Main",
+    "images": "Background",
     "language": "Language",
     "show": "Show on the page"
+  },
+  "images": {
+    "source": "Photos",
+    "feed": "Landscapes",
+    "own-photos": "My photos",
+    "aboutFeed": "Every day brings new landscapes from Wikimedia Commons for the morning, the day, the evening and the night."
+  },
+  "ownPhotos": {
+    "add": "Add photos",
+    "adding": "Adding…",
+    "hint": "or drop them here: JPEG, PNG, WebP or AVIF, up to {{limit}} MB each. They are not sent anywhere.",
+    "none": "There are no photos yet, so the page shows landscapes.",
+    "total": "In all: {{size}}",
+    "problems": {
+      "tooBig": "{{name}} is larger than {{limit}} MB.",
+      "notAPhoto": "{{name}} cannot be opened here. JPEG, PNG, WebP and AVIF can.",
+      "noRoom": "There is no room for {{name}}.",
+      "notSaved": "{{name}} could not be saved."
+    }
   },
   "languages": {
     "en": "English",
@@ -37,7 +58,8 @@
   "background": {
     "photo": "Photo:",
     "previous": "Previous photo",
-    "next": "Next photo"
+    "next": "Next photo",
+    "own": "Your photo"
   },
   "weather": {
     "city": "City",
@@ -115,6 +137,8 @@
       "localData": "Some of your data could not be read: {{names}}. A copy is kept."
     },
     "unsaved": "Not saved: {{names}}. The previous value is back.",
+    "temporaryFiles": "Files are not kept here: what you add is gone when the tab closes.",
+    "outdatedFiles": "A newer version of Momentum has taken over your photos. Reload the page to see them.",
     "failed": "This part of the page has failed. Reload the page to try again."
   },
   "data": {

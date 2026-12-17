@@ -7,7 +7,7 @@ export const credit = (page: Page) => page.getByText(/^Photo: /);
 export const shownPicture = (page: Page) =>
   page.evaluate(() => {
     const picture = [...document.images]
-      .filter(({ src }) => /\.webp$|wikimedia/.test(src))
+      .filter(({ src }) => /^blob:|\.webp$|wikimedia/.test(src))
       .at(-1);
     return picture?.naturalWidth ? picture.src : "";
   });

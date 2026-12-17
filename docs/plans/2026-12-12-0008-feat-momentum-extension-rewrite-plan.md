@@ -564,7 +564,7 @@ flowchart TB
 **Файлы и музыка**
 
 - KTD18. **Хранилище файлов — одна база IndexedDB с файлами и метаданными, с пределами 50 MB на файл и 1 GB на всё.** (R11, R13, R16, R26)
-  - Подготовка файла — проверка, декодирование, уменьшение — заканчивается до транзакции: `await` внутри неё закрыл бы транзакцию раньше времени. Файл и его метаданные добавляются и удаляются одной транзакцией.
+  - Подготовка файла — проверка, декодирование, уменьшение — заканчивается до транзакции: `await` внутри неё закрыл бы транзакцию раньше времени. Файл и его метаданные добавляются и удаляются одной транзакцией. Содержимое лежит байтами (`ArrayBuffer`), а не `Blob`: в приватном окне Safari база после `Blob` больше не отвечает.
   - ID — `crypto.randomUUID()`, а запись идёт через `add`, поэтому два файла одной пачки не затирают друг друга.
   - Перед копированием приложение сверяется с `navigator.storage.estimate()`; если запись всё равно упала с `QuotaExceededError`, в базе не остаётся ни файла, ни метаданных.
   - Если IndexedDB недоступна, как в постоянном приватном режиме Firefox, или страница открыта в приватном окне (`browser.extension.inIncognitoContext`), хранилище работает в памяти до закрытия вкладки, и интерфейс говорит об этом.
@@ -1363,7 +1363,7 @@ Waits on: PR2 — нужен до старта: ветка PR3 начинает�
 - **Goal:** пользователь добавляет свои фото, они хранятся только в его браузере и подписаны «Ваше фото».
 - **Requirements:** R6, R11, R26; KTD7, KTD16, KTD18.
 - **Dependencies:** U13, U17.
-- **Files:** создать `packages/core/src/ports/files.ts`, `packages/core/src/ports/channel.ts`, `packages/app/src/platform/indexeddb-file-store.ts`, `packages/app/src/platform/memory-file-store.ts`, `packages/app/src/platform/broadcast-channel.ts`, `packages/app/src/notices/StorageUnavailableNotice.tsx`, `packages/app/src/widgets/background/own-photos.ts`, `packages/app/src/panels/settings/ImagesSection.tsx`; тесты `packages/app/src/platform/indexeddb-file-store.test.ts`, `packages/app/src/widgets/background/own-photos.test.ts` и `packages/app/src/panels/settings/ImagesSection.test.tsx`.
+- **Files:** создать `packages/core/src/ports/files.ts`, `packages/core/src/ports/channel.ts`, `packages/app/src/platform/file-store.ts`, `packages/app/src/platform/indexeddb-files.ts`, `packages/app/src/platform/memory-files.ts`, `packages/app/src/platform/broadcast-channel.ts`, `packages/app/src/notices/StorageUnavailableNotice.tsx`, `packages/app/src/widgets/background/own-photos.ts`, `packages/app/src/panels/settings/ImagesSection.tsx`; тесты `packages/app/src/platform/file-store.test.ts`, `packages/app/src/widgets/background/own-photos.test.ts` и `packages/app/src/panels/settings/ImagesSection.test.tsx`.
 - **Approach:**
   - Порты файлов и канала, хранилище по KTD18 и канал по KTD7; их же использует U21.
   - Импорт фото по KTD16.

@@ -7,6 +7,7 @@ import {
   surfacesOver,
 } from "../support/background.ts";
 import { extensionUrl, test } from "../support/extension-test.ts";
+import { keepOwnPhotos } from "../support/photos.ts";
 
 test("the next tab has a photo of the feed", async ({ page }) => {
   await goOnToTheFeed(page);
@@ -33,6 +34,10 @@ test("a photo of the package stands in for pictures that do not come", async ({
   await nextTab.getByRole("button", { name: "Next photo" }).click();
   await expect(credit(nextTab)).not.toHaveText(before!);
   await expectPhotoOfThePackage(nextTab);
+});
+
+test("own photos stay in the browser", async ({ page }) => {
+  await keepOwnPhotos(page);
 });
 
 const widestName = "W".repeat(40);
