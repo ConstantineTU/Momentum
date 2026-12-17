@@ -3,21 +3,19 @@ import {
   bookmarks,
   iconAddress,
   readableHost,
+  type WithId,
 } from "@momentum/core";
-import { Button } from "@momentum/ui";
 import { XIcon } from "lucide-react";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { DeleteButton } from "../../components/DeleteButton.tsx";
 import { ExternalLink } from "../../components/ExternalLink.tsx";
-import { focusNextItem } from "../../components/focus-next-item.ts";
 import { useLocalData } from "../../platform/PlatformProvider.tsx";
 
 export function BookmarkTile({
   bookmark,
 }: {
-  readonly bookmark: Bookmark & { readonly id: string };
+  readonly bookmark: WithId<Bookmark>;
 }) {
-  const [translate] = useTranslation();
   const localData = useLocalData();
   const { address, title } = bookmark;
   const host = readableHost(address);
@@ -38,18 +36,12 @@ export function BookmarkTile({
         )}
       </ExternalLink>
       {/* Next to the link, not inside it. Touch screens cannot hover. */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="absolute top-0 right-0 text-muted-foreground opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-foreground pointer-coarse:opacity-100"
-        aria-label={translate("delete", { name })}
-        onClick={({ currentTarget }) => {
-          focusNextItem(currentTarget);
-          void localData.removeItems(bookmarks, [bookmark.id]);
-        }}
-      >
-        <XIcon />
-      </Button>
+      <DeleteButton
+        name={name}
+        icon={<XIcon />}
+        className="absolute top-0 right-0 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
+        onDelete={() => void localData.removeItems(bookmarks, [bookmark.id])}
+      />
     </li>
   );
 }

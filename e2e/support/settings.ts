@@ -1,7 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import russian from "../../packages/app/src/i18n/ru.json" with { type: "json" };
 
-/** Changes settings the way the user does and finds them after a reload. */
 export async function changeSettingsAndReload(page: Page): Promise<void> {
   const { languages, panels, widgets } = russian;
   await expect(page.getByRole("figure")).toBeVisible();

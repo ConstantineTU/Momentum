@@ -4,6 +4,7 @@ import {
   newTodo,
   type Todo,
   todos,
+  type WithId,
 } from "@momentum/core";
 import {
   Button,
@@ -19,10 +20,11 @@ import {
 import { Trash2Icon } from "lucide-react";
 import { type SubmitEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DeleteButton } from "../../components/DeleteButton.tsx";
 import { focusNextItem } from "../../components/focus-next-item.ts";
 import { useItems, useLocalData } from "../../platform/PlatformProvider.tsx";
 
-type TodoItem = Todo & { readonly id: string };
+type TodoItem = WithId<Todo>;
 
 const tabs = [
   { name: "active", done: false },
@@ -40,12 +42,15 @@ export function TodoPanel() {
     <>
       <Tabs defaultValue="active" className="min-h-0 flex-1">
         <TabsList>
-          {tabs.map(({ name, done }) => (
-            <TabsTrigger key={name} value={name}>
-              {translate(`todolist.${name}`)}
-              {ofTab(done).length > 0 && <span>{ofTab(done).length}</span>}
-            </TabsTrigger>
-          ))}
+          {tabs.map(({ name, done }) => {
+            const count = ofTab(done).length;
+            return (
+              <TabsTrigger key={name} value={name}>
+                {translate(`todolist.${name}`)}
+                {count > 0 && <span>{count}</span>}
+              </TabsTrigger>
+            );
+          })}
         </TabsList>
         {tabs.map(({ name, done }) => (
           <TabsContent
@@ -143,18 +148,11 @@ function TodoList({
               {todo.text}
             </span>
           </label>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-foreground"
-            aria-label={translate("delete", { name: todo.text })}
-            onClick={({ currentTarget }) => {
-              focusNextItem(currentTarget);
-              void localData.removeItems(todos, [todoId]);
-            }}
-          >
-            <Trash2Icon />
-          </Button>
+          <DeleteButton
+            name={todo.text}
+            icon={<Trash2Icon />}
+            onDelete={() => void localData.removeItems(todos, [todoId])}
+          />
         </li>
       ))}
     </ul>

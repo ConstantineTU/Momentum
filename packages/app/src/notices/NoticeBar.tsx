@@ -46,7 +46,6 @@ function useStoreNotices(
   ];
 }
 
-/** Everything the app has to say about itself. */
 export function NoticeBar({ className }: { readonly className?: string }) {
   const { notice } = useShell();
   const aboutSettings = useStoreNotices(useSettings(), "settings");

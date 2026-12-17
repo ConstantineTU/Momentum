@@ -22,7 +22,6 @@ import { useTranslation } from "react-i18next";
 import { useLocale } from "../../i18n/use-locale.ts";
 import { useSettings } from "../../platform/PlatformProvider.tsx";
 
-/** Shows the city and opens the search for another one. */
 export function CityPicker({ place }: { readonly place: Place }) {
   const [translate] = useTranslation();
   const locale = useLocale();
@@ -48,8 +47,7 @@ export function CityPicker({ place }: { readonly place: Place }) {
   );
 }
 
-/** How long the user has to stop typing before the name is looked up. */
-const pause = 300;
+const typingPause = 300;
 
 function CitySearch({ onChosen }: { readonly onChosen: () => void }) {
   const [translate] = useTranslation();
@@ -61,7 +59,7 @@ function CitySearch({ onChosen }: { readonly onChosen: () => void }) {
   const name = typed.trim();
 
   useEffect(() => {
-    const timer = setTimeout(() => setWanted(name), pause);
+    const timer = setTimeout(() => setWanted(name), typingPause);
     return () => clearTimeout(timer);
   }, [name]);
 
@@ -72,8 +70,9 @@ function CitySearch({ onChosen }: { readonly onChosen: () => void }) {
     enabled: wanted !== "",
     staleTime: Infinity,
   });
-  // The answer to what stands in the field, not to what stood there before.
-  const places = (wanted === name && search.data) || [];
+  // The last answer may still be about what stood in the field before.
+  const upToDate = wanted === name;
+  const places = (upToDate && search.data) || [];
 
   const choose = async (suggestion: PlaceSuggestion) => {
     onChosen();
@@ -83,8 +82,8 @@ function CitySearch({ onChosen }: { readonly onChosen: () => void }) {
 
   const problem =
     (nothingTyped && "enterCity") ||
-    (wanted === name && search.isError && "offline") ||
-    (wanted === name && search.data?.length === 0 && "notFound");
+    (upToDate && search.isError && "offline") ||
+    (upToDate && search.data?.length === 0 && "notFound");
 
   return (
     <Command shouldFilter={false} label={translate("weather.city")}>

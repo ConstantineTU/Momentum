@@ -20,7 +20,6 @@ const createClient = () =>
     },
   });
 
-/** Everything that the parts of the app expect around them. */
 export function AppProviders({
   platform,
   children,

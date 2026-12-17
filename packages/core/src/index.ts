@@ -11,7 +11,7 @@ export type {
   StoragePort,
 } from "./ports/storage.ts";
 export { pickQuote } from "./quotes/quotes.ts";
-export { byAge } from "./storage/by-age.ts";
+export { byAge, type WithId } from "./storage/by-age.ts";
 export { localRecords } from "./storage/local-records.ts";
 export {
   type Locale,
@@ -46,9 +46,4 @@ export {
   findPlaces,
   type PlaceSuggestion,
 } from "./weather/geocoding.ts";
-export {
-  isWeatherCode,
-  type WeatherCode,
-  weatherCodes,
-  weatherIcon,
-} from "./weather/wmo.ts";
+export { isWeatherCode, weatherIcon } from "./weather/wmo.ts";

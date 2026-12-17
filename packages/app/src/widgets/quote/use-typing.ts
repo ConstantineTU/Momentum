@@ -25,6 +25,5 @@ export function useTyping(text: string): number {
   }, [text, atOnce]);
 
   if (atOnce) return text.length;
-  // A new text has not been typed at all yet.
   return progress.text === text ? progress.typed : 0;
 }

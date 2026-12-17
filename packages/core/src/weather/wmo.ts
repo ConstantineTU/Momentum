@@ -40,9 +40,7 @@ const icons = {
   99: always("thunderstorms-hail"),
 } as const;
 
-export type WeatherCode = keyof typeof icons;
-
-export const weatherCodes = Object.keys(icons).map(Number) as WeatherCode[];
+type WeatherCode = keyof typeof icons;
 
 export const isWeatherCode = (code: number): code is WeatherCode =>
   code in icons;

@@ -17,6 +17,7 @@ test.each([
   { minutes: 35, english: "35 minutes ago", russian: "35 минут назад" },
   { minutes: 61, english: "1 hour ago", russian: "1 час назад" },
   { minutes: 119, english: "1 hour ago", russian: "1 час назад" },
+  { minutes: 60 * 25, english: "1 day ago", russian: "1 день назад" },
   { minutes: 60 * 49, english: "2 days ago", russian: "2 дня назад" },
 ])("$minutes minutes are $english", ({ minutes, english, russian }) => {
   expect(formatAge(minutes, "en")).toBe(english);

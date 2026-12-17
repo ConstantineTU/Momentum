@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { weatherCodes, weatherIcon } from "./wmo.ts";
+import { weatherIcon } from "./wmo.ts";
 
 test.each([
   { code: 0, isDay: true, icon: "clear-day" },
@@ -18,9 +18,11 @@ test("a code from outside the table has no icon", () => {
   expect(weatherIcon(4, true)).toBeNull();
 });
 
-test("the table has every code that Open-Meteo documents", () => {
-  expect(weatherCodes).toEqual([
-    0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77,
-    80, 81, 82, 85, 86, 95, 96, 99,
-  ]);
+// The list in the documentation of Open-Meteo.
+test.each([
+  0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77,
+  80, 81, 82, 85, 86, 95, 96, 99,
+])("code %i has an icon by day and by night", (code) => {
+  expect(weatherIcon(code, true)).not.toBeNull();
+  expect(weatherIcon(code, false)).not.toBeNull();
 });

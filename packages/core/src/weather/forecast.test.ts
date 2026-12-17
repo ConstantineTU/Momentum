@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import forecastAnswer from "../../../../e2e/fixtures/open-meteo/forecast.json" with { type: "json" };
 import { settings } from "../storage/settings.ts";
-import { fetchForecast, isFresh, readForecast } from "./forecast.ts";
+import {
+  fetchForecast,
+  type Forecast,
+  isFresh,
+  readForecast,
+} from "./forecast.ts";
 
 const minsk = settings.weatherPlace.fallback;
 const now = Date.UTC(2026, 11, 17, 10, 30);
@@ -53,7 +58,24 @@ test.each([
   expect(isFresh({ fetchedAt: now - age }, now)).toBe(fresh);
 });
 
-test("a cache that makes no sense is no cache", async () => {
+const cached: Forecast = {
+  placeId: 625144,
+  fetchedAt: now,
+  temperature: 2.7,
+  humidity: 94,
+  windSpeed: 2.8,
+  code: 3,
+  isDay: true,
+};
+
+test("a cache gives back the forecast that was stored", () => {
+  expect(readForecast(cached)).toEqual(cached);
   expect(readForecast(undefined)).toBeNull();
-  expect(readForecast({ temperature: "warm" })).toBeNull();
 });
+
+test.each(Object.keys(cached))(
+  "a cache with a wrong %s is no cache",
+  (field) => {
+    expect(readForecast({ ...cached, [field]: "wrong" })).toBeNull();
+  },
+);

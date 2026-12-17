@@ -4,7 +4,6 @@ import {
   type Forecast,
   forecastCacheKey,
   settings,
-  weatherCodes,
   weatherIcon,
   widgetVisibility,
 } from "@momentum/core";
@@ -246,11 +245,10 @@ test("a clear night has a moon", async () => {
 });
 
 test("every code has its texts and icons, and no icon is left over", () => {
-  const codes = weatherCodes.map(String);
-  expect(Object.keys(english.weather.codes)).toEqual(codes);
-  expect(Object.keys(russian.weather.codes)).toEqual(codes);
+  const codes = Object.keys(english.weather.codes).map(Number);
+  expect(Object.keys(russian.weather.codes).map(Number)).toEqual(codes);
 
-  const icons = weatherCodes.flatMap((code) => [
+  const icons = codes.flatMap((code) => [
     `${weatherIcon(code, true)}.svg`,
     `${weatherIcon(code, false)}.svg`,
   ]);

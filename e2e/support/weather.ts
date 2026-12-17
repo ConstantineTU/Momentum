@@ -7,7 +7,6 @@ export async function searchForBrest(page: Page): Promise<void> {
   await expect(page.getByRole("option")).toHaveCount(5);
 }
 
-/** Moves the weather to another city and finds it there after a reload. */
 export async function changeCityAndReload(page: Page): Promise<void> {
   await expect(page.getByText("3°C")).toBeVisible();
   await searchForBrest(page);

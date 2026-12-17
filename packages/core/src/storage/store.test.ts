@@ -165,16 +165,38 @@ describe("a tab", () => {
     expect(await port.sync.list("")).toEqual({});
   });
 
-  test("reads the area in one request, so that no change comes in between", async () => {
+  test("keeps a change that another tab makes while the area is being read", async () => {
     const port = createMemoryStorage();
-    const requests = {
-      read: vi.fn(port.sync.read),
-      list: vi.fn(port.sync.list),
+    const note = (text: string) => ({ "notes/one": { schema: 1, data: text } });
+    await port.sync.write(note("old"));
+    // Each answer waits for the test. With several requests the note could be
+    // out of date by the time the last answer comes.
+    const deliveries: (() => void)[] = [];
+    const answerLate = async <Answer>(answer: Promise<Answer>) => {
+      const found = await answer;
+      await new Promise<void>((resolve) => deliveries.push(resolve));
+      return found;
     };
-    await openTab(port, { ...port.sync, ...requests });
+    const everythingReacts = async () => {
+      for (let turn = 0; turn < 20; turn += 1) await null;
+    };
+    const store = createStore(port, {
+      ...port.sync,
+      read: (keys) => answerLate(port.sync.read(keys)),
+      list: (prefix) => answerLate(port.sync.list(prefix)),
+    });
 
-    expect(requests.list).toHaveBeenCalledOnce();
-    expect(requests.read).not.toHaveBeenCalled();
+    const loading = store.load();
+    await everythingReacts();
+    deliveries.shift()!();
+    await everythingReacts();
+    await port.sync.write(note("new"));
+    for (const deliver of deliveries) deliver();
+    await loading;
+
+    expect([...collectionItems(store.getState(), notes).values()]).toEqual([
+      "new",
+    ]);
   });
 
   test("copies a broken record aside even when an older copy differs", async () => {
