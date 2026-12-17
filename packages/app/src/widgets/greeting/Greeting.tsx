@@ -9,7 +9,7 @@ export function Greeting() {
   const nameField = useSettingField(settings.name);
 
   return (
-    <div className="flex max-w-full flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-2xl sm:text-3xl">
+    <div className="flex max-w-full flex-wrap items-baseline justify-center gap-1 text-2xl sm:text-3xl">
       <span>{translate(`greeting.${partOfDay}`)}</span>
       {/* Grows with the name. Firefox before 152 keeps the usual width. */}
       <input

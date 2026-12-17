@@ -4,6 +4,7 @@ export type {
   StorageEntries,
   StoragePort,
 } from "./ports/storage.ts";
+export { pickQuote } from "./quotes/quotes.ts";
 export {
   type Locale,
   localeSchema,

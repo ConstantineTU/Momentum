@@ -13,6 +13,10 @@
     "name": "Your name",
     "namePlaceholder": "[Enter name]"
   },
+  "quote": {
+    "text": "“{{quote}}”",
+    "next": "New quote"
+  },
   "credits": {
     "source": "Source on GitHub",
     "origin": "Started at RS School in 2021"

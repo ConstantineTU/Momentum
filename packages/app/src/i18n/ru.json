@@ -13,6 +13,10 @@
     "name": "Ваше имя",
     "namePlaceholder": "[Введите имя]"
   },
+  "quote": {
+    "text": "«{{quote}}»",
+    "next": "Другая цитата"
+  },
   "credits": {
     "source": "Код на GitHub",
     "origin": "Начат в RS School в 2021 году"

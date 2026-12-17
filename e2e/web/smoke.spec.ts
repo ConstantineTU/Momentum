@@ -2,12 +2,11 @@ import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
 import { test } from "../support/demo-test.ts";
 
-const storeLanguage = (page: Page, language: string) =>
-  page.evaluate(
-    (record) =>
-      localStorage.setItem("momentum:v1:sync:settings/language", record),
-    JSON.stringify({ schema: 1, data: language }),
-  );
+const storeSetting = (page: Page, name: string, data: unknown) =>
+  page.evaluate(([key, record]) => localStorage.setItem(key, record), [
+    `momentum:v1:sync:settings/${name}`,
+    JSON.stringify({ schema: 1, data }),
+  ] as const);
 
 test("the demo is accessible and fits the screen", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
@@ -22,13 +21,16 @@ test("the demo is accessible and fits the screen", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("the page shows the time, the date and a greeting", async ({ page }) => {
+test("the page shows the time, the date, a greeting and a quote", async ({
+  page,
+}) => {
   await page.clock.setFixedTime(new Date(2026, 11, 14, 13, 5, 9));
   await page.reload();
 
   await expect(page.getByText("13:05", { exact: true })).toBeVisible();
   await expect(page.getByText("Monday, December 14")).toBeVisible();
   await expect(page.getByText("Good afternoon,")).toBeVisible();
+  await expect(page.getByRole("figure")).toBeVisible();
 });
 
 // Playwright's Firefox closes a tab without telling the page, so this one reloads.
@@ -40,6 +42,21 @@ test("a name typed right before the page goes away is kept", async ({
   await page.reload();
 
   await expect(nameField).toHaveValue("Anna");
+});
+
+test("the clock stays in the middle whatever the quote takes up", async ({
+  isMobile,
+  page,
+}) => {
+  test.skip(isMobile, "A phone has no room to spare.");
+  const clock = page.locator("time");
+  const place = await clock.boundingBox();
+  await storeSetting(page, "widgets/quote", false);
+  await page.reload();
+
+  await expect(page.getByRole("figure")).toBeHidden();
+  await expect(clock).toBeVisible();
+  expect(await clock.boundingBox()).toEqual(place);
 });
 
 test("every control on a phone is big enough for a finger", async ({
@@ -100,7 +117,7 @@ test("an open tab follows a setting that another one stores", async ({
 }) => {
   const otherTab = await context.newPage();
   await otherTab.goto("./");
-  await storeLanguage(otherTab, "ru");
+  await storeSetting(otherTab, "language", "ru");
 
   await expect(page.getByRole("button", { name: "Настройки" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
@@ -123,7 +140,7 @@ test("Back brings the page up to date, even one that the browser kept", async ({
   await page.goto("https://example.com/");
   const otherTab = await context.newPage();
   await otherTab.goto("./");
-  await storeLanguage(otherTab, "ru");
+  await storeSetting(otherTab, "language", "ru");
 
   // page.goBack() fails in Firefox when the kept page starts anew.
   await page.evaluate(() => void setTimeout(() => history.back()));
