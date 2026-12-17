@@ -8,9 +8,9 @@ import {
 } from "@momentum/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
+import { fetchInTime } from "../../platform/fetch-in-time.ts";
 import { useCache } from "../../platform/PlatformProvider.tsx";
 import { useTime } from "../clock/use-time.ts";
-import { fetchInTime } from "./fetch-in-time.ts";
 
 const knownForecastKey = (place: Place) => ["known forecast", place.id];
 const pauseAfterFailure = 60_000;

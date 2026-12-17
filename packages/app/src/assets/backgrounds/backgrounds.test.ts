@@ -7,6 +7,7 @@ import backgrounds from "./backgrounds.json" with { type: "json" };
 const folder = import.meta.dirname;
 const photos = timesOfDay.flatMap((time) => backgrounds[time]);
 const files = readdirSync(folder).filter((name) => name.endsWith(".webp"));
+const fileOf = ({ picture }: { readonly picture: string }) => `${picture}.webp`;
 
 /** The size in the header of a lossy WebP file. */
 function readSize(file: string) {
@@ -21,8 +22,8 @@ test("every time of day has four photos", () => {
   ]);
 });
 
-test.each(photos)("$file has a full credit and is free", (photo) => {
-  const { file, ...credit } = photo;
+test.each(photos)("$picture has a full credit and is free", (photo) => {
+  const { picture, ...credit } = photo;
   // Where the picture is, only the build knows.
   const images = [{ width: 1920, url: "https://thumb.wikimedia.org/a.jpg" }];
 
@@ -32,12 +33,12 @@ test.each(photos)("$file has a full credit and is free", (photo) => {
   });
   expect(["CC0 1.0", "Public domain"]).toContain(credit.license.name);
   const { width, height } = credit;
-  expect(readSize(file)).toEqual({ width, height });
+  expect(readSize(fileOf({ picture }))).toEqual({ width, height });
   expect(width).toBe(1920);
 });
 
 test("every file has its credit, and every credit its file", () => {
-  expect(photos.map(({ file }) => file).sort()).toEqual(files.sort());
+  expect(photos.map(fileOf).sort()).toEqual(files.sort());
 });
 
 test("the set does not make the package heavy", () => {

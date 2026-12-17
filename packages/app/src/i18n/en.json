@@ -34,6 +34,11 @@
     "text": "“{{quote}}”",
     "next": "New quote"
   },
+  "background": {
+    "photo": "Photo:",
+    "previous": "Previous photo",
+    "next": "Next photo"
+  },
   "weather": {
     "city": "City",
     "place": "City: {{name}}",

@@ -1,0 +1,123 @@
+import { expect, type Page } from "@playwright/test";
+import feed from "../fixtures/feed/feed.json" with { type: "json" };
+import {
+  credit,
+  expectPhotoOfThePackage,
+  goOnToTheFeed,
+  surfacesOver,
+} from "../support/background.ts";
+import { extensionUrl, test } from "../support/extension-test.ts";
+
+test("the next tab has a photo of the feed", async ({ page }) => {
+  await goOnToTheFeed(page);
+});
+
+test("a photo of the package stands in for pictures that do not come", async ({
+  context,
+  page,
+}) => {
+  await goOnToTheFeed(page);
+  const asked: string[] = [];
+  await context.route("https://thumb.wikimedia.org/**", (route) => {
+    asked.push(route.request().url());
+    return route.abort();
+  });
+
+  // In a tab of its own, because the browser reports the failures as errors.
+  const nextTab = await context.newPage();
+  await nextTab.goto(extensionUrl);
+
+  await expectPhotoOfThePackage(nextTab);
+  expect(new Set(asked).size).toBe(2);
+  const before = await credit(nextTab).textContent();
+  await nextTab.getByRole("button", { name: "Next photo" }).click();
+  await expect(credit(nextTab)).not.toHaveText(before!);
+  await expectPhotoOfThePackage(nextTab);
+});
+
+const widestName = "W".repeat(40);
+const longestCredit =
+  "Wilhelmina Alexandrovna of the North Sea and the friends who carried her tripod to the mountain tops";
+
+/** The next page has the longest texts that it accepts. */
+async function storeLongTexts(page: Page) {
+  const photos = Object.fromEntries(
+    Object.entries(feed.photos).map(([time, [photo]]) => [
+      time,
+      [{ ...photo, author: { name: longestCredit } }],
+    ]),
+  );
+  const store = (area: "local" | "sync", entries: object) =>
+    page.evaluate(`chrome.storage.${area}.set(${JSON.stringify(entries)})`);
+  // The page stores the feed as well, once and soon after it opens.
+  await expect
+    .poll(() => page.evaluate(`chrome.storage.local.get("cache/feed")`))
+    .not.toEqual({});
+  await store("sync", { "settings/name": { schema: 1, data: widestName } });
+  await store("local", {
+    "cache/feed": {
+      address: "https://constantinetu.github.io/Momentum/feed/v1/feed.json",
+      checkedAt: Date.now(),
+      feed: { ...feed, photos },
+    },
+  });
+}
+
+/** Opens the page anew, because the styles follow a new size only later. */
+async function openAt(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await page.reload();
+  await expect(credit(page)).toContainText(longestCredit);
+  await expect(page.getByText("3°C")).toBeVisible();
+}
+
+test("the widest texts fit, and nothing is under the arrows and the credit", async ({
+  page,
+}) => {
+  await storeLongTexts(page);
+  const places = {
+    credit: credit(page),
+    previous: page.getByRole("button", { name: "Previous photo" }),
+    next: page.getByRole("button", { name: "Next photo" }),
+  };
+
+  for (const [width, height] of [
+    [360, 740],
+    [740, 360],
+    [768, 1024],
+    [1280, 400],
+    [1024, 512],
+    [1440, 810],
+  ] as const) {
+    await openAt(page, width, height);
+    const overflow = await page.evaluate(() => {
+      const { scrollWidth, clientWidth } = document.documentElement;
+      return scrollWidth - clientWidth;
+    });
+    expect.soft(overflow, `${width} x ${height}`).toBe(0);
+    for (const [name, place] of Object.entries(places)) {
+      expect
+        .soft(await surfacesOver(place), `${name} at ${width} x ${height}`)
+        .toEqual([]);
+    }
+  }
+});
+
+test("a cut credit is whole while the focus is in it", async ({ page }) => {
+  await storeLongTexts(page);
+  const hiddenWidth = () =>
+    credit(page).evaluate(
+      ({ scrollWidth, clientWidth }) => scrollWidth - clientWidth,
+    );
+
+  for (const width of [360, 1440]) {
+    await openAt(page, width, 740);
+    expect(await hiddenWidth()).toBeGreaterThan(0);
+
+    const license = credit(page).getByRole("link").first();
+    await license.focus();
+    expect(await hiddenWidth()).toBe(0);
+    await credit(page).scrollIntoViewIfNeeded();
+    await expect(credit(page)).toBeInViewport({ ratio: 1 });
+  }
+});

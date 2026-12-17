@@ -21,8 +21,8 @@ import { MapPinIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocale } from "../../i18n/use-locale.ts";
+import { fetchInTime } from "../../platform/fetch-in-time.ts";
 import { useSettings } from "../../platform/PlatformProvider.tsx";
-import { fetchInTime } from "./fetch-in-time.ts";
 
 export function CityPicker({ place }: { readonly place: Place }) {
   const [translate] = useTranslation();

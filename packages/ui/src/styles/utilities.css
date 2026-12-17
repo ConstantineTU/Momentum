@@ -11,3 +11,6 @@
   box-shadow: var(--elevation);
   backdrop-filter: blur(var(--glass-blur));
 }
+
+/* A window with free space at both sides, below the corners. */
+@custom-variant roomy (@media (width >= 64rem) and (height >= 32rem));

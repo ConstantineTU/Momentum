@@ -1,7 +1,7 @@
 {
   "night": [
     {
-      "file": "aurora-alaska.webp",
+      "picture": "aurora-alaska",
       "author": {
         "name": "United States Air Force photo by Senior Airman Joshua Strang"
       },
@@ -14,7 +14,7 @@
       "height": 1251
     },
     {
-      "file": "aurora-lofoten.webp",
+      "picture": "aurora-lofoten",
       "author": {
         "name": "Johannes Groll"
       },
@@ -27,7 +27,7 @@
       "height": 1280
     },
     {
-      "file": "aurora-antarctica.webp",
+      "picture": "aurora-antarctica",
       "author": {
         "name": "Ross Burgener"
       },
@@ -40,7 +40,7 @@
       "height": 1272
     },
     {
-      "file": "boathouse-moonlight.webp",
+      "picture": "boathouse-moonlight",
       "author": {
         "name": "W.carter",
         "url": "https://commons.wikimedia.org/wiki/User:W.carter"
@@ -56,7 +56,7 @@
   ],
   "morning": [
     {
-      "file": "grand-canyon.webp",
+      "picture": "grand-canyon",
       "author": {
         "name": "Grand Canyon NPS"
       },
@@ -69,7 +69,7 @@
       "height": 1352
     },
     {
-      "file": "desenka-meadow.webp",
+      "picture": "desenka-meadow",
       "author": {
         "name": "George Chernilevsky",
         "url": "https://commons.wikimedia.org/wiki/User:George_Chernilevsky"
@@ -83,7 +83,7 @@
       "height": 1152
     },
     {
-      "file": "komargorod-pond.webp",
+      "picture": "komargorod-pond",
       "author": {
         "name": "George Chernilevsky",
         "url": "https://commons.wikimedia.org/wiki/User:George_Chernilevsky"
@@ -97,7 +97,7 @@
       "height": 1186
     },
     {
-      "file": "desna-river.webp",
+      "picture": "desna-river",
       "author": {
         "name": "George Chernilevsky",
         "url": "https://commons.wikimedia.org/wiki/User:George_Chernilevsky"
@@ -113,7 +113,7 @@
   ],
   "afternoon": [
     {
-      "file": "murlough-bay.webp",
+      "picture": "murlough-bay",
       "author": {
         "name": "Salvatore Gerace"
       },
@@ -126,7 +126,7 @@
       "height": 1276
     },
     {
-      "file": "crete-coast.webp",
+      "picture": "crete-coast",
       "author": {
         "name": "Jebulon",
         "url": "https://commons.wikimedia.org/wiki/User:Jebulon"
@@ -140,7 +140,7 @@
       "height": 1230
     },
     {
-      "file": "kuznetsk-alatau.webp",
+      "picture": "kuznetsk-alatau",
       "author": {
         "name": "Dmitry A. Mottl",
         "url": "https://commons.wikimedia.org/wiki/User:Dmottl"
@@ -154,7 +154,7 @@
       "height": 1177
     },
     {
-      "file": "lonely-wilderness.webp",
+      "picture": "lonely-wilderness",
       "author": {
         "name": "David Marcu"
       },
@@ -169,7 +169,7 @@
   ],
   "evening": [
     {
-      "file": "matterhorn.webp",
+      "picture": "matterhorn",
       "author": {
         "name": "Sam Ferrara"
       },
@@ -182,7 +182,7 @@
       "height": 1280
     },
     {
-      "file": "mount-fuji.webp",
+      "picture": "mount-fuji",
       "author": {
         "name": "Romain Guy from San Francisco, USA"
       },
@@ -195,7 +195,7 @@
       "height": 1280
     },
     {
-      "file": "margarita-island.webp",
+      "picture": "margarita-island",
       "author": {
         "name": "Wilfredo Rodríguez (Wilfredor)"
       },
@@ -208,7 +208,7 @@
       "height": 1293
     },
     {
-      "file": "mount-rainier.webp",
+      "picture": "mount-rainier",
       "author": {
         "name": "Caleb Riston",
         "url": "https://commons.wikimedia.org/wiki/User:FriendlyToaster"

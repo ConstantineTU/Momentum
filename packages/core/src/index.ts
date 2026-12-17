@@ -4,6 +4,10 @@ export {
   maxBookmarkTitleLength,
 } from "./bookmarks/bookmarks.ts";
 export { iconAddress, parseAddress, readableHost } from "./bookmarks/url.ts";
+export { readCachedFeed, refreshFeed } from "./feed/feed-client.ts";
+export type { Feed } from "./feed/feed-schema.ts";
+export type { Photo } from "./photos/photo.ts";
+export type { Fetch } from "./ports/fetch.ts";
 export type {
   StorageArea,
   StorageChange,
@@ -46,5 +50,4 @@ export {
   findPlaces,
   type PlaceSuggestion,
 } from "./weather/geocoding.ts";
-export type { Fetch } from "./weather/open-meteo.ts";
 export { isWeatherCode, weatherIcon } from "./weather/wmo.ts";

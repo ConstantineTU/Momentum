@@ -1,0 +1,66 @@
+import { Button } from "@momentum/ui";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Attribution } from "./Attribution.tsx";
+import { useBackground } from "./use-background.ts";
+
+const arrows = [
+  { name: "previous", step: -1, icon: ChevronLeftIcon, side: "roomy:left-4" },
+  { name: "next", step: 1, icon: ChevronRightIcon, side: "roomy:right-4" },
+] as const;
+
+/** The photo behind the page, its credit and the arrows to other photos. */
+export function Background() {
+  const [translate] = useTranslation();
+  const { shown, loading, turn } = useBackground();
+
+  return (
+    <>
+      {shown && <Picture url={shown.url} />}
+      <div className="flex items-center gap-2">
+        {arrows.map(({ name, step, icon: Icon, side }) => (
+          <Button
+            key={name}
+            variant="scrim"
+            size="icon"
+            className={`aria-disabled:opacity-50 roomy:fixed roomy:top-1/2 roomy:-translate-y-1/2 ${side}`}
+            aria-label={translate(`background.${name}`)}
+            aria-busy={loading}
+            // Not the disabled attribute, which would take the focus away.
+            aria-disabled={loading}
+            onClick={() => {
+              if (!loading) turn(step);
+            }}
+          >
+            <Icon />
+          </Button>
+        ))}
+        {shown && <Attribution photo={shown.photo} />}
+      </div>
+    </>
+  );
+}
+
+/** Fades every new picture in over the ones before, which then go. */
+function Picture({ url }: { readonly url: string }) {
+  const [layers, setLayers] = useState([{ key: 0, url }]);
+  const top = layers.at(-1)!;
+  if (top.url !== url) setLayers([...layers, { key: top.key + 1, url }]);
+
+  return (
+    <div className="fixed inset-0 -z-10">
+      {layers.map((layer) => (
+        <img
+          key={layer.key}
+          src={layer.url}
+          alt=""
+          className="absolute inset-0 size-full animate-in object-cover duration-1000 fade-in-0"
+          onAnimationEnd={() =>
+            setLayers((all) => all.filter(({ key }) => key >= layer.key))
+          }
+        />
+      ))}
+    </div>
+  );
+}

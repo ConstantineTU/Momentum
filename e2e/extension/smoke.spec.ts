@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
+import { credit } from "../support/background.ts";
 import { extensionUrl, test } from "../support/extension-test.ts";
 import { changeSettingsAndReload } from "../support/settings.ts";
 import { changeCityAndReload } from "../support/weather.ts";
@@ -12,7 +13,7 @@ test("a new tab is the page of the extension", async ({ page }) => {
 });
 
 test("the page is accessible", async ({ page }) => {
-  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+  await expect(credit(page)).toBeVisible();
 
   await expectAccessible(page);
 });

@@ -34,6 +34,11 @@
     "text": "«{{quote}}»",
     "next": "Другая цитата"
   },
+  "background": {
+    "photo": "Фото:",
+    "previous": "Предыдущее фото",
+    "next": "Следующее фото"
+  },
   "weather": {
     "city": "Город",
     "place": "Город: {{name}}",
