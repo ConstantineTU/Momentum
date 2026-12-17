@@ -17,14 +17,33 @@
     "text": "“{{quote}}”",
     "next": "New quote"
   },
+  "todolist": {
+    "active": "Active",
+    "done": "Done",
+    "new": "New task",
+    "empty": "No tasks here",
+    "delete": "Delete: {{text}}",
+    "clear": "Clear",
+    "clearDone": "Done tasks",
+    "clearAll": "All tasks"
+  },
   "credits": {
     "source": "Source on GitHub",
     "origin": "Started at RS School in 2021"
   },
   "notices": {
-    "notLoaded": "Your settings could not be read, so the page shows the defaults. Reload it to try again.",
-    "readOnly": "A newer version of Momentum has changed these settings. Update this one to edit them here.",
-    "setAside": "Could not be read: {{names}}. A copy is kept, and the default is used for now.",
+    "notLoaded": {
+      "settings": "Your settings could not be read, so the page shows the defaults. Reload it to try again.",
+      "localData": "Your tasks and bookmarks could not be read. Reload the page to try again."
+    },
+    "readOnly": {
+      "settings": "A newer version of Momentum has changed these settings. Update this one to edit them here.",
+      "localData": "A newer version of Momentum has changed your tasks and bookmarks. Update this one to edit them here."
+    },
+    "setAside": {
+      "settings": "Could not be read: {{names}}. A copy is kept, and the default is used for now.",
+      "localData": "Some of your data could not be read: {{names}}. A copy is kept."
+    },
     "unsaved": "Not saved: {{names}}. The previous value is back."
   },
   "data": {
@@ -33,6 +52,7 @@
     "openverse-tags": "photo tags",
     "name": "your name",
     "weather-place": "city for the weather",
-    "widgets": "visible widgets"
+    "widgets": "visible widgets",
+    "todos": "tasks"
   }
 }

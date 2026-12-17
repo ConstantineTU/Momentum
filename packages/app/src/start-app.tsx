@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
+import { createLocalData } from "./stores/local-data.ts";
 import { createSettings } from "./stores/settings.ts";
 import { widgets } from "./widgets/registry.ts";
 
@@ -27,12 +28,20 @@ export async function startApp(
 
   const { storage, shell } = platform;
   const settings = createSettings(storage);
+  const localData = createLocalData(storage);
   // A storage that cannot be read leaves the defaults, not an empty page.
-  await settings.load().catch(reportError);
+  await Promise.all(
+    [settings, localData].map((store) => store.load().catch(reportError)),
+  );
 
   createRoot(container).render(
     <StrictMode>
-      <App shell={shell} settings={settings} widgets={widgets} />
+      <App
+        shell={shell}
+        settings={settings}
+        localData={localData}
+        widgets={widgets}
+      />
     </StrictMode>,
   );
 }

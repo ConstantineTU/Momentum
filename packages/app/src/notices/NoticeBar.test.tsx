@@ -1,4 +1,9 @@
-import { settingRecords, settings, widgetVisibility } from "@momentum/core";
+import {
+  localRecords,
+  settingRecords,
+  settings,
+  widgetVisibility,
+} from "@momentum/core";
 import { createMemoryStorage } from "@momentum/core/testing";
 import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
@@ -23,11 +28,11 @@ test("settings of a newer version are reported and stay as they are", async () =
   const { storage, settings: store } = await renderInApp(<NoticeBar />, {
     stored: newerLanguage,
   });
-  expect(messages()).toEqual([english.notices.readOnly]);
+  expect(messages()).toEqual([english.notices.readOnly.settings]);
 
   await act(() => store.save(widgetVisibility.time, false));
 
-  expect(messages()).toEqual([english.notices.readOnly]);
+  expect(messages()).toEqual([english.notices.readOnly.settings]);
   expect(await storage.sync.list("")).toEqual(newerLanguage);
 });
 
@@ -60,7 +65,7 @@ describe("a record that cannot be read", () => {
     });
 
     expect(messages()).toEqual([
-      english.notices.readOnly,
+      english.notices.readOnly.settings,
       expect.stringContaining("your name"),
     ]);
   });
@@ -101,9 +106,31 @@ test("the notice of the shell comes last", async () => {
     shell: { notice: <b>This is a demo</b> },
   });
 
-  expect(messages()).toEqual([english.notices.readOnly, "This is a demo"]);
+  expect(messages()).toEqual([
+    english.notices.readOnly.settings,
+    "This is a demo",
+  ]);
 });
 
-test.each(settingRecords)("$key has a name for the notices", ({ key }) => {
+test("the data of this device has notices of its own, after the settings", async () => {
+  await renderInApp(<NoticeBar />, {
+    stored: newerLanguage,
+    storedLocally: {
+      "todos/newer": { schema: 2, data: "?" },
+      "todos/broken": { schema: 1, data: "Buy milk" },
+    },
+  });
+
+  expect(messages()).toEqual([
+    english.notices.readOnly.settings,
+    english.notices.readOnly.localData,
+    "Some of your data could not be read: tasks. A copy is kept.",
+  ]);
+});
+
+test.each([
+  ...settingRecords.map(({ key }) => key),
+  ...localRecords.map(({ prefix }) => `${prefix}some-id`),
+])("%s has a name for the notices", (key) => {
   expect(Object.keys(english.data)).toContain(dataName(key));
 });

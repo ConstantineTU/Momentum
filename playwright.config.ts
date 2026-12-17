@@ -22,6 +22,9 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4173/Momentum/",
     locale: "en-US",
+    // Without a graphics card every frame of an animation over blurred glass is
+    // slow. The app still goes through the same steps, only at once.
+    contextOptions: { reducedMotion: "reduce" },
     trace: "retain-on-failure",
   },
   projects: [

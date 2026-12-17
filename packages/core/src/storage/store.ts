@@ -91,11 +91,10 @@ export function createRecordStore(options: {
   )[];
 }): RecordStore {
   const { area, backup, records } = options;
-  const singles = records.filter((record) => "key" in record);
-  const collections = records.filter((record) => "prefix" in record);
   const formatOf = (key: string): RecordFormat<unknown> | undefined =>
-    singles.find((record) => record.key === key) ??
-    collections.find((record) => key.startsWith(record.prefix));
+    records.find((record) =>
+      "key" in record ? record.key === key : key.startsWith(record.prefix),
+    );
 
   /** What the area holds, as this version reads it. */
   const stored = new Map<string, RecordReading<unknown>>();
@@ -169,11 +168,9 @@ export function createRecordStore(options: {
   }
 
   async function readAll(): Promise<void> {
-    const found = await Promise.all([
-      area.read(singles.map((record) => record.key)),
-      ...collections.map((record) => area.list(record.prefix)),
-    ]);
-    const entries: StorageEntries = Object.assign({}, ...found);
+    // One request: the answers to several could be older than a change that
+    // was reported while the last of them was on its way.
+    const entries = await area.list("");
     await accept(union([...stored.keys()], Object.keys(entries)), entries);
     publish({ loaded: true });
   }
@@ -213,7 +210,11 @@ export function createRecordStore(options: {
       if (pending.get(key) === change) pending.delete(key);
     }
     if (!saved) return refuse(keys);
-    publish({ unsaved: state.unsaved.filter((key) => !changes.has(key)) });
+    // A new try to add an item comes under another key of its collection.
+    const savedFormats = new Set(keys.map(formatOf));
+    publish({
+      unsaved: state.unsaved.filter((key) => !savedFormats.has(formatOf(key))),
+    });
     return true;
   }
 

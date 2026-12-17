@@ -165,6 +165,18 @@ describe("a tab", () => {
     expect(await port.sync.list("")).toEqual({});
   });
 
+  test("reads the area in one request, so that no change comes in between", async () => {
+    const port = createMemoryStorage();
+    const requests = {
+      read: vi.fn(port.sync.read),
+      list: vi.fn(port.sync.list),
+    };
+    await openTab(port, { ...port.sync, ...requests });
+
+    expect(requests.list).toHaveBeenCalledOnce();
+    expect(requests.read).not.toHaveBeenCalled();
+  });
+
   test("copies a broken record aside even when an older copy differs", async () => {
     const port = createMemoryStorage();
     await port.local.write({ [backupKey]: "first" });
@@ -207,6 +219,20 @@ describe("a tab", () => {
     await store.save(nameRecord, "Longer than ten");
     await store.save(nameRecord, "Ada");
 
+    expect(store.getState().unsaved).toEqual([]);
+  });
+
+  test("forgets a refused item once another one of its collection is saved", async () => {
+    const port = createMemoryStorage();
+    const write = vi.fn(port.sync.write);
+    write.mockRejectedValueOnce(new Error("Quota exceeded"));
+    const store = await openTab(port, { ...port.sync, write });
+    await store.saveItem(notes, "refused", "Buy milk");
+    await store.save(soundRecord, false);
+    expect(store.getState().unsaved).toEqual(["notes/refused"]);
+
+    // A new try gets an ID of its own.
+    await store.saveItem(notes, "next try", "Buy milk");
     expect(store.getState().unsaved).toEqual([]);
   });
 
@@ -406,14 +432,14 @@ describe("a tab", () => {
 });
 
 describe("a tab that could not read the area when it opened", () => {
-  const openTabBlind = async (port: StoragePort, read: StorageArea["read"]) => {
-    const store = createStore(port, { ...port.sync, read });
+  const openTabBlind = async (port: StoragePort, list: StorageArea["list"]) => {
+    const store = createStore(port, { ...port.sync, list });
     await expect(store.load()).rejects.toThrow("Not ready");
     return store;
   };
   const failure = new Error("Not ready");
   const failingOnce = ({ sync }: StoragePort) =>
-    vi.fn(sync.read).mockRejectedValueOnce(failure);
+    vi.fn(sync.list).mockRejectedValueOnce(failure);
 
   test("finds what is stored there with its first save", async () => {
     const port = createMemoryStorage();

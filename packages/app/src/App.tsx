@@ -9,15 +9,17 @@ import type { WidgetDefinition } from "./widgets/registry.ts";
 export function App({
   shell,
   settings,
+  localData,
   widgets,
 }: {
   readonly shell: ShellCapabilities;
-  /** Loaded already, so that the first paint is the right one. */
+  /** Both are loaded already, so that the first paint is the right one. */
   readonly settings: RecordStore;
+  readonly localData: RecordStore;
   readonly widgets: readonly WidgetDefinition[];
 }) {
   return (
-    <PlatformProvider shell={shell} settings={settings}>
+    <PlatformProvider shell={shell} settings={settings} localData={localData}>
       <LocaleProvider>
         <PanelHost>
           <Layout widgets={widgets} />

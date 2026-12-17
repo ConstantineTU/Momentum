@@ -14,7 +14,7 @@ test("a storage that cannot be read still gives a working page", async () => {
   await act(() =>
     startApp(container, {
       storage: {
-        sync: { ...sync, read: () => Promise.reject(failure) },
+        sync: { ...sync, list: () => Promise.reject(failure) },
         local,
       },
       shell: { linkTarget: "_self" },
@@ -23,9 +23,27 @@ test("a storage that cannot be read still gives a working page", async () => {
 
   screen.getByRole("button", { name: "Settings" });
   expect(screen.getByRole("status").textContent).toBe(
-    english.notices.notLoaded,
+    english.notices.notLoaded.settings,
   );
   expect(reported).toHaveBeenCalledWith(failure);
+});
+
+test("tasks that cannot be read do not look like an empty list", async () => {
+  vi.stubGlobal("reportError", vi.fn());
+  const { sync, local } = createMemoryStorage();
+  const failure = new Error("Storage is turned off");
+
+  await act(() =>
+    startApp(document.body.appendChild(document.createElement("div")), {
+      storage: {
+        sync,
+        local: { ...local, list: () => Promise.reject(failure) },
+      },
+      shell: { linkTarget: "_self" },
+    }),
+  );
+
+  screen.getByText(english.notices.notLoaded.localData);
 });
 
 test("a page that the browser kept for Back starts anew", async () => {

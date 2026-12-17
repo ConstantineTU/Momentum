@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./App.tsx";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
+import { createLocalData } from "./stores/local-data.ts";
 import { createSettings } from "./stores/settings.ts";
 import { type WidgetDefinition, widgets } from "./widgets/registry.ts";
 
@@ -26,10 +27,13 @@ const openApp = async (options: {
   await storage.sync.write(options.stored ?? {});
   const store = createSettings(storage);
   await store.load();
+  const localData = createLocalData(storage);
+  await localData.load();
   render(
     <App
       shell={{ linkTarget: "_self", ...options.shell }}
       settings={store}
+      localData={localData}
       widgets={options.widgets ?? widgets}
     />,
   );

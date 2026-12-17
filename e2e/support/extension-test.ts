@@ -25,8 +25,9 @@ export const extensionUrl = `chrome-extension://${readExtensionId()}/newtab.html
 
 /** Each test gets a fresh browser with the extension and its page open. */
 export const test = base.extend<{ openedApp: undefined }>({
-  context: async ({ locale }, provide) => {
+  context: async ({ contextOptions, locale }, provide) => {
     const context = await chromium.launchPersistentContext("", {
+      ...contextOptions,
       channel: "chromium",
       locale,
       args: [

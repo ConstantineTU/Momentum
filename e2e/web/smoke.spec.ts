@@ -8,6 +8,13 @@ const storeSetting = (page: Page, name: string, data: unknown) =>
     JSON.stringify({ schema: 1, data }),
   ] as const);
 
+async function addTask(page: Page, text: string) {
+  await page.getByRole("button", { name: "Tasks" }).click();
+  const newTask = page.getByRole("textbox", { name: "New task" });
+  await newTask.fill(text);
+  await newTask.press("Enter");
+}
+
 test("the demo is accessible and fits the screen", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
 
@@ -64,20 +71,39 @@ test("every control on a phone is big enough for a finger", async ({
   page,
 }) => {
   test.skip(!isMobile, "Controls are smaller where there is a mouse.");
+  const expectBigControls = async () => {
+    const controls = page
+      .getByRole("button")
+      .or(page.getByRole("textbox"))
+      .or(page.getByRole("tab"));
+    const smallControls = await controls.evaluateAll((elements) =>
+      elements
+        .map((element) => ({
+          name: element.getAttribute("aria-label") ?? element.textContent,
+          size: element.getBoundingClientRect(),
+        }))
+        .filter(({ size }) => size.width < 44 || size.height < 44)
+        .map(({ name }) => name),
+    );
+    expect(smallControls).toEqual([]);
+  };
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+  await expectBigControls();
 
-  const controls = page.getByRole("button").or(page.getByRole("textbox"));
-  const smallControls = await controls.evaluateAll((elements) =>
-    elements
-      .map((element) => ({
-        name: element.getAttribute("aria-label"),
-        size: element.getBoundingClientRect(),
-      }))
-      .filter(({ size }) => size.width < 44 || size.height < 44)
-      .map(({ name }) => name),
-  );
+  await addTask(page, "Buy milk");
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByRole("button", { name: "All tasks" })).toBeVisible();
+  await expectBigControls();
+});
 
-  expect(smallControls).toEqual([]);
+test("the task list and its menu are accessible", async ({ page }) => {
+  await addTask(page, "Buy milk");
+  await expect(page.getByRole("checkbox", { name: "Buy milk" })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByRole("button", { name: "All tasks" })).toBeVisible();
+  await expectAccessible(page);
 });
 
 test("one click goes from an open panel to another one", async ({
