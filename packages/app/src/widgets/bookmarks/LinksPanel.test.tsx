@@ -2,7 +2,7 @@ import { type Bookmark, bookmarks, type StoragePort } from "@momentum/core";
 import { createMemoryStorage } from "@momentum/core/testing";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import { renderInApp } from "../../testing/render-in-app.tsx";
 import { LinksPanel } from "./LinksPanel.tsx";
 
@@ -106,6 +106,24 @@ test("a double click on Save adds one bookmark", async () => {
   });
 
   expect(await stored(storage)).toHaveLength(1);
+});
+
+test("a form that opens while the last one fades out is a new one", async () => {
+  const { storage } = await renderInApp(<LinksPanel />);
+  // Without an animation to wait for, the old form would be gone at once.
+  const style = document.createElement("style");
+  style.textContent = "[data-state=closed] { animation-name: fade-out }";
+  document.head.append(style);
+  onTestFinished(() => style.remove());
+  await userEvent.click(newBookmark());
+  await userEvent.type(addressField(), "google.com{Enter}");
+  expect(screen.getByRole("dialog").dataset.state).toBe("closed");
+
+  await userEvent.click(newBookmark());
+  expect(addressField().value).toBe("");
+  await userEvent.type(addressField(), "mozilla.org{Enter}");
+
+  expect(await stored(storage)).toHaveLength(2);
 });
 
 test("an address that could run code is refused right in its field", async () => {
