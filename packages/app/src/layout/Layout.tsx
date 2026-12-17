@@ -2,6 +2,7 @@ import { SettingsIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NoticeBar } from "../notices/NoticeBar.tsx";
 import { Panel } from "../panels/PanelHost.tsx";
+import { SettingsPanel } from "../panels/settings/SettingsPanel.tsx";
 import { LinksPanel } from "../widgets/bookmarks/LinksPanel.tsx";
 import type { WidgetDefinition } from "../widgets/registry.ts";
 import { Credits } from "./Credits.tsx";
@@ -52,7 +53,9 @@ export function Layout({
             title={translate("panels.settings")}
             side="left"
             icon={<SettingsIcon />}
-          />
+          >
+            <SettingsPanel widgets={widgets} />
+          </Panel>
           <Credits />
           <WidgetArea widgets={widgets} place="footer-end" />
         </div>

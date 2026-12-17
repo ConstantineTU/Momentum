@@ -5,6 +5,23 @@
     "settings": "Настройки",
     "todolist": "Задачи"
   },
+  "settings": {
+    "language": "Язык",
+    "show": "Показывать на странице"
+  },
+  "languages": {
+    "en": "English",
+    "ru": "Русский"
+  },
+  "widgets": {
+    "time": "Время",
+    "date": "Дата",
+    "greeting": "Приветствие",
+    "quote": "Цитата",
+    "weather": "Погода",
+    "audio": "Музыка",
+    "todolist": "Задачи"
+  },
   "greeting": {
     "night": "Доброй ночи,",
     "morning": "Доброе утро,",

@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
 import { addBookmark, openLinks } from "../support/bookmarks.ts";
 import { test } from "../support/demo-test.ts";
+import { changeSettingsAndReload } from "../support/settings.ts";
 
 const storeSetting = (page: Page, name: string, data: unknown) =>
   page.evaluate(([key, record]) => localStorage.setItem(key, record), [
@@ -144,6 +145,10 @@ test("an open panel is accessible and gives focus back on Escape", async ({
 
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(settings).toBeFocused();
+});
+
+test("settings survive a reload", async ({ page }) => {
+  await changeSettingsAndReload(page);
 });
 
 test("an open tab follows a setting that another one stores", async ({

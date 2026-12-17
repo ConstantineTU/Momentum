@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
 import { extensionUrl, test } from "../support/extension-test.ts";
+import { changeSettingsAndReload } from "../support/settings.ts";
 
 test("a new tab is the page of the extension", async ({ page }) => {
   await page.goto("chrome://newtab/");
@@ -25,6 +26,10 @@ test("Chrome's own style for extension pages does not change the text", async ({
 
   expect(style.fontFamily).toContain("Inter Variable");
   expect(style.fontSize).toBe("16px");
+});
+
+test("settings survive a reload", async ({ page }) => {
+  await changeSettingsAndReload(page);
 });
 
 test("an open tab follows a setting that another one stores", async ({

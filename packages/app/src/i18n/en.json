@@ -5,6 +5,23 @@
     "settings": "Settings",
     "todolist": "Tasks"
   },
+  "settings": {
+    "language": "Language",
+    "show": "Show on the page"
+  },
+  "languages": {
+    "en": "English",
+    "ru": "Русский"
+  },
+  "widgets": {
+    "time": "Time",
+    "date": "Date",
+    "greeting": "Greeting",
+    "quote": "Quote",
+    "weather": "Weather",
+    "audio": "Music",
+    "todolist": "Tasks"
+  },
   "greeting": {
     "night": "Good night,",
     "morning": "Good morning,",
