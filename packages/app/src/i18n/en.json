@@ -84,7 +84,22 @@
     "position": "Position in the track",
     "playlist": "Playlist",
     "skipped": "{{title}} cannot be played, so the next track plays.",
-    "stopped": "No track can be played right now. Try again later."
+    "stopped": "No track can be played right now. Try again later.",
+    "add": "Add your music",
+    "adding": "Adding…",
+    "added": "Added {{added}} of {{total}}",
+    "problems": {
+      "notPlayable_one": "{{count}} file cannot be played here",
+      "notPlayable_other": "{{count}} files cannot be played here",
+      "tooBig_one": "{{count}} file is larger than {{limit}} MB",
+      "tooBig_other": "{{count}} files are larger than {{limit}} MB",
+      "noRoom_one": "there is no room for {{count}} file",
+      "noRoom_other": "there is no room for {{count}} files",
+      "notSaved_one": "{{count}} file could not be saved",
+      "notSaved_other": "{{count}} files could not be saved"
+    },
+    "ownSize": "Your music takes {{size}}",
+    "dropHint": "Music can also be dropped anywhere on the page, up to {{limit}} MB a file."
   },
   "weather": {
     "city": "City",
@@ -163,7 +178,7 @@
     },
     "unsaved": "Not saved: {{names}}. The previous value is back.",
     "temporaryFiles": "Files are not kept here: what you add is gone when the tab closes.",
-    "outdatedFiles": "A newer version of Momentum has taken over your photos. Reload the page to see them.",
+    "outdatedFiles": "A newer version of Momentum has taken over your photos and music. Reload the page to get them back.",
     "failed": "This part of the page has failed. Reload the page to try again."
   },
   "data": {

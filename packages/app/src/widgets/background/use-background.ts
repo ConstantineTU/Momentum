@@ -15,7 +15,7 @@ import {
   type ShownPhoto,
 } from "./find-photo.ts";
 import { useFoundPhotos } from "./use-found-photos.ts";
-import { useOwnPhotos } from "./use-own-photos.ts";
+import { useOwnFiles } from "../../platform/use-own-files.ts";
 
 /** The feed as it was when this tab opened. A newer one is for the next tab. */
 function useFeed() {
@@ -42,7 +42,7 @@ function useChosenPhotos(): PhotoSet & { readonly isPending: boolean } {
   const files = useFiles();
   const source = useSetting(settings.backgroundSource);
   const tags = useSetting(settings.openverseTags);
-  const own = useOwnPhotos({ enabled: source === "own-photos" });
+  const own = useOwnFiles("photo", { enabled: source === "own-photos" });
   const found = useFoundPhotos(source === "openverse" ? tags : "");
 
   switch (source) {

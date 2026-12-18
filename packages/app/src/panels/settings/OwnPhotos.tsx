@@ -8,16 +8,16 @@ import { formatSize } from "../../i18n/format-size.ts";
 import { useLocale } from "../../i18n/use-locale.ts";
 import { StorageUnavailableNotice } from "../../notices/StorageUnavailableNotice.tsx";
 import { useFiles } from "../../platform/PlatformProvider.tsx";
+import { maxFileMegabytes } from "../../platform/own-files.ts";
+import { useOwnFiles } from "../../platform/use-own-files.ts";
 import {
   addOwnPhoto,
-  maxFileMegabytes,
   type PhotoProblem,
 } from "../../widgets/background/own-photos.ts";
-import { useOwnPhotos } from "../../widgets/background/use-own-photos.ts";
 
 export function OwnPhotos() {
   const [translate] = useTranslation();
-  const photos = useOwnPhotos().data;
+  const photos = useOwnFiles("photo").data;
 
   return (
     <div className="flex flex-col gap-4">

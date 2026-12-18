@@ -1,12 +1,14 @@
 /** What the app knows about a file of the user without reading it. */
 export interface StoredFile {
   readonly id: string;
+  /** Photos of the first version have none. */
+  readonly kind?: "photo" | "track";
   readonly name: string;
   /** In bytes. */
   readonly size: number;
   readonly createdAt: number;
-  /** The address of a small picture for lists, with the picture in it. */
-  readonly preview: string;
+  /** For a photo: the address of a small copy for lists, with the copy in it. */
+  readonly preview?: string;
 }
 
 export interface FileArea {

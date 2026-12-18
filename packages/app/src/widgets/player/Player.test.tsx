@@ -9,12 +9,20 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import english from "../../i18n/en.json" with { type: "json" };
 import { WidgetArea } from "../../layout/WidgetArea.tsx";
+import { guardPageDrops } from "../../platform/page-drop-guard.ts";
 import { fakeMedia } from "../../testing/fake-media.ts";
+import { fakeSpace } from "../../testing/fake-photos.ts";
 import { renderInApp } from "../../testing/render-in-app.tsx";
 import { createTestTabs } from "../../testing/test-channel.ts";
+import { createTestFiles } from "../../testing/test-files.ts";
 import { widgets } from "../registry.ts";
 import { Player } from "./Player.tsx";
 import { starterTracks } from "./tracks.ts";
+
+// happy-dom plays nothing. Here a file plays if it has music in it.
+vi.mock("./import/plays-here.ts", () => ({
+  playsHere: async (file: Blob) => (await file.text()) === "music",
+}));
 
 const user = userEvent.setup();
 const words = english.player;
@@ -55,31 +63,27 @@ test("a first run offers free tracks with their authors and licences", async () 
   expect(
     screen.getByText(`${credit.composer} · ${credit.author.name}`),
   ).toBeTruthy();
-  expect(
-    screen
-      .getByRole("link", { name: credit.license.name })
-      .getAttribute("href"),
-  ).toBe(credit.license.url);
-  expect(
-    screen
-      .getByRole("link", { name: "Wikimedia Commons" })
-      .getAttribute("href"),
-  ).toBe(credit.source);
   // Nobody knows the length before the track loads, and nothing loads yet.
   expect(screen.getByText("–:––")).toBeTruthy();
   expect(audio().getAttribute("preload")).toBe("none");
 
   await user.click(button(words.playlist));
-  const playlist = screen.getByRole("list", { name: words.playlist });
+  const entries = within(
+    screen.getByRole("list", { name: words.playlist }),
+  ).getAllByRole("listitem");
   expect(
-    within(playlist)
-      .getAllByRole("button")
-      .map((item) => item.textContent),
+    entries.map((entry) => [
+      within(entry).getByRole("button").textContent,
+      ...within(entry)
+        .getAllByRole("link")
+        .map((link) => `${link.textContent} ${link.getAttribute("href")}`),
+    ]),
   ).toEqual(
-    starterTracks.map(
-      ({ title, credit }) =>
-        `${title}${credit!.composer} · ${credit!.author.name}`,
-    ),
+    starterTracks.map(({ title, credit }) => [
+      `${title}${credit!.composer} · ${credit!.author.name}`,
+      `${credit!.license.name} ${credit!.license.url}`,
+      `Wikimedia Commons ${credit!.source}`,
+    ]),
   );
 });
 
@@ -92,7 +96,7 @@ test("next on the last track plays the first one, and previous goes back", async
   await user.click(button(words.next));
 
   expect(screen.getByText(first.title)).toBeTruthy();
-  expect(audio().getAttribute("src")).toBe(first.url);
+  expect(audio().getAttribute("src")).toBe(first.url!);
   expect(audio().paused).toBe(false);
   await user.click(button(words.previous));
   expect(screen.getByText(third.title)).toBeTruthy();
@@ -108,7 +112,7 @@ test("a track chosen in the playlist plays", async () => {
     screen.getByRole("button", { name: new RegExp(second.title) }),
   );
 
-  expect(audio().getAttribute("src")).toBe(second.url);
+  expect(audio().getAttribute("src")).toBe(second.url!);
   expect(audio().paused).toBe(false);
 });
 
@@ -224,25 +228,25 @@ test("music in one tab stops it in another, which leaves the place to it", async
 });
 
 test("a track that cannot be played gives way to the next one", async () => {
-  fakeMedia({ broken: new Set([first.url]) });
+  fakeMedia({ broken: new Set([first.url!]) });
   await renderInApp(<Player />);
 
   await user.click(button(words.play));
 
-  expect(screen.getByRole("status").textContent).toBe(
-    words.skipped.replace("{{title}}", first.title),
-  );
+  expect(
+    screen.getByText(words.skipped.replace("{{title}}", first.title)),
+  ).toBeTruthy();
   expect(screen.getByText(second.title)).toBeTruthy();
   expect(audio().paused).toBe(false);
 });
 
 test("once every track has failed, the player stops and says so", async () => {
-  fakeMedia({ broken: new Set(starterTracks.map(({ url }) => url)) });
+  fakeMedia({ broken: new Set(starterTracks.map(({ url }) => url!)) });
   await renderInApp(<Player />);
 
   await user.click(button(words.play));
 
-  expect(screen.getByRole("status").textContent).toBe(words.stopped);
+  expect(screen.getByText(words.stopped)).toBeTruthy();
   expect(button(words.play)).toBeTruthy();
   expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(3);
 });
@@ -259,4 +263,144 @@ test("hiding the player silences it", async () => {
 
   expect(screen.queryByRole("region", { name: "Music" })).toBeNull();
   expect(element.paused).toBe(true);
+});
+
+const song = (name: string, content = "music") =>
+  new File([content], name, { type: "audio/mpeg" });
+
+async function filesWithTracks(...names: string[]) {
+  const files = createTestFiles();
+  for (const [index, name] of names.entries()) {
+    await files.add(
+      {
+        id: `own-${index}`,
+        kind: "track",
+        name,
+        size: 3 * 1024 ** 2,
+        createdAt: index,
+      },
+      new Blob(["music"], { type: "audio/mpeg" }),
+    );
+  }
+  return files;
+}
+
+async function playlistTitles() {
+  await user.click(button(words.playlist));
+  const playlist = screen.getByRole("list", { name: words.playlist });
+  const titles = within(playlist)
+    .getAllByRole("button", { name: /^(?!Delete)/ })
+    .map((item) => item.querySelector("span")!.textContent);
+  await user.keyboard("{Escape}");
+  return titles;
+}
+
+test("tracks of the user come first and play from the browser", async () => {
+  fakeMedia();
+  const files = await filesWithTracks("Morning walk.mp3", "Evening.mp3");
+  await files.add(
+    { id: "photo", kind: "photo", name: "lake.jpg", size: 1, createdAt: 9 },
+    new Blob(["1600x1200"], { type: "image/jpeg" }),
+  );
+  await renderInApp(<Player />, { files });
+
+  expect(await screen.findByText("Morning walk")).toBeTruthy();
+  expect(await playlistTitles()).toEqual([
+    "Morning walk",
+    "Evening",
+    ...starterTracks.map(({ title }) => title),
+  ]);
+  await user.click(button(words.play));
+  expect(audio().getAttribute("src")).toMatch(/^blob:/);
+  expect(audio().paused).toBe(false);
+});
+
+test("deleting the track that plays stops it and chooses the next one", async () => {
+  fakeMedia();
+  const files = await filesWithTracks("Morning.mp3", "Noon.mp3", "Evening.mp3");
+  await renderInApp(<Player />, { files });
+  await screen.findByText("Morning");
+  await user.click(button(words.playlist));
+  await user.click(screen.getByRole("button", { name: /^Noon/ }));
+  expect(audio().paused).toBe(false);
+
+  // The playlist stays open after a choice.
+  expect(screen.getByText("Your music takes 9 MB")).toBeTruthy();
+  await user.click(button("Delete: Noon"));
+
+  expect(screen.getByText("Your music takes 6 MB")).toBeTruthy();
+  expect(screen.getAllByText("Evening")).toHaveLength(2);
+  expect(audio().paused).toBe(true);
+  expect((await files.list()).map(({ name }) => name)).toEqual([
+    "Morning.mp3",
+    "Evening.mp3",
+  ]);
+});
+
+test("music added by the button comes first, and the summary says what stayed out", async () => {
+  fakeMedia();
+  fakeSpace();
+  const files = createTestFiles();
+  await renderInApp(<Player />, { files });
+
+  await user.upload(screen.getByLabelText(new RegExp(words.add)), [
+    song("One.mp3"),
+    song("Broken.mp3", "noise"),
+    song("Two.mp3"),
+  ]);
+
+  expect(
+    await screen.findByText("Added 2 of 3: 1 file cannot be played here."),
+  ).toBeTruthy();
+  expect((await playlistTitles()).slice(0, 3)).toEqual([
+    "One",
+    "Two",
+    first.title,
+  ]);
+});
+
+test("music added while a track plays leaves that track playing", async () => {
+  fakeMedia();
+  fakeSpace();
+  await renderInApp(<Player />);
+  await user.click(button(words.play));
+
+  await user.upload(screen.getByLabelText(new RegExp(words.add)), [
+    song("One.mp3"),
+  ]);
+
+  expect(await screen.findByText("Added 1 of 1.")).toBeTruthy();
+  expect(audio().getAttribute("src")).toBe(first.url!);
+  expect(audio().paused).toBe(false);
+  expect((await playlistTitles()).slice(0, 2)).toEqual(["One", first.title]);
+});
+
+test("a file dropped on the page goes to the player, which says what it took", async () => {
+  fakeMedia();
+  fakeSpace();
+  const removeGuard = guardPageDrops();
+  await renderInApp(<Player />);
+  const drop = (file: File) =>
+    act(() => {
+      const event = new Event("drop", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "dataTransfer", {
+        value: { types: ["Files"], files: [file] },
+      });
+      document.body.dispatchEvent(event);
+    });
+
+  await drop(new File(["%PDF-1.7"], "notes.pdf", { type: "application/pdf" }));
+  expect(
+    await screen.findByText("Added 0 of 1: 1 file cannot be played here."),
+  ).toBeTruthy();
+  await drop(song("Rain.mp3"));
+  expect(await screen.findByText("Added 1 of 1.")).toBeTruthy();
+  expect((await playlistTitles())[0]).toBe("Rain");
+  removeGuard();
+});
+
+test("where the browser keeps no files, the player says so", async () => {
+  await renderInApp(<Player />, { files: createTestFiles("temporary") });
+
+  expect(screen.getByText(english.notices.temporaryFiles)).toBeTruthy();
 });

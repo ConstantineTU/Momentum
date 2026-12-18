@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import {
+  useFiles,
   useLocalData,
   useLocalValue,
   useTabChannel,
@@ -32,6 +33,31 @@ interface Failure {
   readonly skipped: boolean;
 }
 
+/** Where the sound of the track is. A track of the user is read when it comes. */
+function useAddress(track: Track): string | null {
+  const store = useFiles();
+  const [own, setOwn] = useState<{ id: string; url: string } | null>(null);
+
+  useEffect(() => {
+    if (track.url) return;
+    let address: string | null = null;
+    let current = true;
+    void store
+      .read(track.id)
+      .catch(() => null)
+      .then((content) => {
+        if (!current || !content) return;
+        address = URL.createObjectURL(content);
+        setOwn({ id: track.id, url: address });
+      });
+    return () => {
+      current = false;
+      if (address) URL.revokeObjectURL(address);
+    };
+  }, [store, track.id, track.url]);
+  return track.url ?? (own?.id === track.id ? own.url : null);
+}
+
 /**
  * Plays the tracks through one audio element, in one tab at a time. Each tab
  * plays its own track; the device keeps the track, the place and the volume
@@ -40,6 +66,7 @@ interface Failure {
 export function usePlayer(tracks: readonly Track[]) {
   const localData = useLocalData();
   const channel = useTabChannel();
+  const store = useFiles();
   const audio = useRef<HTMLAudioElement | null>(null);
   const attach = useCallback((element: HTMLAudioElement | null) => {
     audio.current = element;
@@ -54,6 +81,7 @@ export function usePlayer(tracks: readonly Track[]) {
   const index = Math.max(0, found);
   const track = tracks[index]!;
   const keptPosition = found >= 0 && currentId === savedId ? savedPosition : 0;
+  const address = useAddress(track);
 
   const [progress, setProgress] = useState<Progress | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -85,6 +113,11 @@ export function usePlayer(tracks: readonly Track[]) {
     });
 
   const play = () => {
+    // It plays as soon as the browser has read it.
+    if (!address) {
+      goOn.current = true;
+      return;
+    }
     const element = audio.current!;
     // Nothing is loaded yet: begin where this or another tab stopped.
     if (element.readyState === HTMLMediaElement.HAVE_NOTHING) {
@@ -115,11 +148,11 @@ export function usePlayer(tracks: readonly Track[]) {
 
   // A new track has its address now.
   const startChosenTrack = useEffectEvent(() => {
-    if (!goOn.current) return;
+    if (!goOn.current || !address) return;
     goOn.current = false;
     play();
   });
-  useEffect(() => startChosenTrack(), [track.id]);
+  useEffect(() => startChosenTrack(), [track.id, address]);
 
   useEffect(() => {
     const element = audio.current!;
@@ -156,6 +189,8 @@ export function usePlayer(tracks: readonly Track[]) {
   const handlers = {
     onPlay: () => {
       setPlayingId(track.id);
+      // Music added later comes first, and must not take its place.
+      setCurrentId(track.id);
       lastKept.current = Date.now();
       channel.send({ started: "music" });
       // The place that this tab keeps belongs to its own track.
@@ -203,6 +238,7 @@ export function usePlayer(tracks: readonly Track[]) {
     handlers,
     tracks,
     track,
+    address,
     index,
     playing,
     time: loaded ? loaded.time : keptPosition,
@@ -227,6 +263,11 @@ export function usePlayer(tracks: readonly Track[]) {
       const element = audio.current!;
       element.currentTime = seconds;
       measure(element);
+    },
+    /** A track of the user. The one that plays gives way to the next one. */
+    remove: (removed: Track) => {
+      if (removed.id === track.id) choose(index + 1, false);
+      void store.remove(removed.id);
     },
     /** Once the place has been chosen, also for a tab opened later. */
     keepPlace: () => keepPosition(audio.current!),

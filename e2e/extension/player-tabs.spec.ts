@@ -34,10 +34,13 @@ test("music in one tab pauses the other, and the playing tab keeps the place", a
   expect(
     await audio(page).evaluate((element: HTMLAudioElement) => element.paused),
   ).toBe(true);
-  // The paused tab leaves the place to the playing one, which keeps it every
-  // five seconds. A busy machine plays slower than real time.
-  expect(await keptPosition(secondTab)).toBeUndefined();
+  // The playing tab keeps the place every five seconds. That the paused one
+  // writes nothing, the unit tests show: here a busy machine starts playing
+  // late, so a first write can come at any moment.
   await expect
     .poll(() => keptPosition(secondTab), { timeout: 15_000 })
     .toBeGreaterThan(0);
+  expect(
+    await audio(page).evaluate((element: HTMLAudioElement) => element.paused),
+  ).toBe(true);
 });

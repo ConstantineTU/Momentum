@@ -8,15 +8,22 @@ import {
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ExternalLink } from "../../components/ExternalLink.tsx";
+import { useOwnFiles } from "../../platform/use-own-files.ts";
+import { AddMusic } from "./import/AddMusic.tsx";
 import { Playlist } from "./Playlist.tsx";
-import { starterTracks, type Track } from "./tracks.ts";
+import { ownTrack, starterTracks, type Track } from "./tracks.ts";
 import { usePlayer } from "./use-player.ts";
 
 export function Player() {
   const [translate] = useTranslation();
-  const { attach, ...player } = usePlayer(starterTracks);
+  const own = useOwnFiles("track").data;
+  const tracks = useMemo(
+    () => [...(own ?? []).map(ownTrack), ...starterTracks],
+    [own],
+  );
+  const { attach, ...player } = usePlayer(tracks);
   const { track, playing, time, duration, volume, failure } = player;
   const percent = Math.round(volume * 100);
 
@@ -28,7 +35,12 @@ export function Player() {
       {/* Loads nothing until somebody presses play. Music has no words to
           caption. */}
       {/* eslint-disable-next-line jsx-a11y-x/media-has-caption */}
-      <audio ref={attach} src={track.url} preload="none" {...player.handlers} />
+      <audio
+        ref={attach}
+        src={player.address ?? undefined}
+        preload="none"
+        {...player.handlers}
+      />
       <TrackName track={track} />
       <Slider
         aria-label={translate("player.position")}
@@ -98,7 +110,7 @@ export function Player() {
             title: failure.title,
           })}
       </p>
-      {track.credit && <License credit={track.credit} />}
+      <AddMusic />
     </section>
   );
 }
@@ -116,24 +128,5 @@ function TrackName({ track }: { readonly track: Track }) {
         </p>
       )}
     </div>
-  );
-}
-
-function License({
-  credit,
-}: {
-  readonly credit: NonNullable<Track["credit"]>;
-}) {
-  const link = "rounded-sm hover:text-foreground";
-  return (
-    <p className="text-xs text-muted-foreground">
-      <ExternalLink href={credit.license.url} lang="en" className={link}>
-        {credit.license.name}
-      </ExternalLink>
-      {" · "}
-      <ExternalLink href={credit.source} lang="en" className={link}>
-        Wikimedia Commons
-      </ExternalLink>
-    </p>
   );
 }

@@ -7,6 +7,7 @@ import { createPlatform } from "./platform/create-platform.ts";
 import { createFileStore } from "./platform/file-store.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
 import { widgets } from "./widgets/registry.ts";
+import { guardPageDrops } from "./platform/page-drop-guard.ts";
 
 /**
  * Back can bring out a page that the browser has kept. Firefox drops the
@@ -47,6 +48,7 @@ export async function startApp(
     ),
   );
 
+  guardPageDrops();
   createRoot(container).render(
     <StrictMode>
       <App platform={platform} widgets={widgets} />

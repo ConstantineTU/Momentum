@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { chromium, test as base } from "@playwright/test";
+import {
+  type BrowserContextOptions,
+  chromium,
+  test as base,
+} from "@playwright/test";
 import { answerExternalRequests } from "./external-routes.ts";
 import { openWatched } from "./open-watched.ts";
 
@@ -23,19 +27,30 @@ function readExtensionId(): string {
 
 export const extensionUrl = `chrome-extension://${readExtensionId()}/newtab.html`;
 
+/** A browser with the extension. A profile folder outlives the browser. */
+export async function launchWithExtension(
+  profile: string,
+  options: BrowserContextOptions,
+) {
+  const context = await chromium.launchPersistentContext(profile, {
+    ...options,
+    channel: "chromium",
+    args: [
+      `--disable-extensions-except=${extensionPath}`,
+      `--load-extension=${extensionPath}`,
+    ],
+  });
+  await answerExternalRequests(context);
+  return context;
+}
+
 /** Each test gets a fresh browser with the extension and its page open. */
 export const test = base.extend<{ openedApp: undefined }>({
   context: async ({ contextOptions, locale }, provide) => {
-    const context = await chromium.launchPersistentContext("", {
+    const context = await launchWithExtension("", {
       ...contextOptions,
-      channel: "chromium",
       locale,
-      args: [
-        `--disable-extensions-except=${extensionPath}`,
-        `--load-extension=${extensionPath}`,
-      ],
     });
-    await answerExternalRequests(context);
     await provide(context);
     await context.close();
   },

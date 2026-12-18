@@ -43,7 +43,7 @@ export async function keepOwnPhotos(page: Page): Promise<void> {
   const largePhoto = await takeLargePhoto(page);
   await openBackgroundSettings(page);
   await page.getByRole("radio", { name: "My photos" }).check();
-  const field = page.locator("input[type=file]");
+  const field = page.getByLabel(/^Add photos/);
 
   // The photo of an iPhone, as far as the name goes.
   await field.setInputFiles({
