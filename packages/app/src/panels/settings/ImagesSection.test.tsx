@@ -180,7 +180,21 @@ describe("photos by tags", () => {
   const answer = (accepted: boolean, results: object[] = []) => {
     const request = vi.fn(async (address: string) => {
       void address;
-      return { ok: accepted, json: async () => (accepted ? { results } : {}) };
+      return {
+        ok: accepted,
+        status: accepted ? 200 : 503,
+        json: async () => (accepted ? { results } : {}),
+      };
+    });
+    vi.stubGlobal("fetch", request);
+    return request;
+  };
+  /** Openverse refuses for a while: the address has made all its searches. */
+  const refuse = (seconds: number) => {
+    const request = vi.fn(async (address: string) => {
+      void address;
+      const detail = `Request was throttled. Expected available in ${seconds} seconds.`;
+      return { ok: false, status: 429, json: async () => ({ detail }) };
     });
     vi.stubGlobal("fetch", request);
     return request;
@@ -208,20 +222,74 @@ describe("photos by tags", () => {
     });
   });
 
-  test.each([
-    { outcome: "nothing", accepted: true, message: english.tags.nothing },
-    {
-      outcome: "no answer",
-      accepted: false,
-      message: english.tags.unavailable,
-    },
-  ])("$outcome is told under the field", async ({ accepted, message }) => {
-    answer(accepted);
+  test("nothing found is told under the field", async () => {
+    answer(true);
     const { tags } = await openTags();
 
     await userEvent.type(tags, "qwertyzxcv{Enter}");
 
-    await expectMessage(message);
+    await expectMessage(english.tags.nothing);
+  });
+
+  test("Openverse gets half a minute to answer", async () => {
+    answer(true, [result]);
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    const { tags } = await openTags();
+
+    await userEvent.type(tags, "lake{Enter}");
+
+    await expectMessage("Photos found: 1");
+    // It counts a search that is cut short all the same.
+    expect(timeout).toHaveBeenCalledWith(30_000);
+  });
+
+  describe("without photos from Openverse", () => {
+    const user = () =>
+      userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    /** The message with the time of the next try in it. */
+    const told = (message: string, when: string) =>
+      message.replace("{{when}}", when);
+    const search = async (tags: string) => {
+      await renderInApp(<ImagesSection />);
+      await user().click(screen.getByRole("radio", { name: "By tags" }));
+      const field = screen.getByRole("textbox", { name: "Tags" });
+      await user().type(field, `${tags}{Enter}`);
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      vi.setSystemTime(new Date(2026, 11, 18, 12, 0));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    test("tells when it is asked again after a failure", async () => {
+      answer(false);
+      await search("lake");
+      await expectMessage(told(english.tags.failed, "at about 13:00"));
+    });
+
+    test("tells when its limit lets the next search be made, and makes it then", async () => {
+      const refused = refuse(90);
+      await search("lake");
+      // 90 seconds after noon, on the next full minute.
+      await expectMessage(told(english.tags.limited, "at about 12:02"));
+      expect(refused).toHaveBeenCalledOnce();
+
+      const request = answer(true, [result]);
+      await act(() => vi.advanceTimersByTimeAsync(2 * 60_000));
+
+      await expectMessage("Photos found: 1");
+      expect(request).toHaveBeenCalledOnce();
+    });
+
+    test("says when the limit lasts until tomorrow", async () => {
+      vi.setSystemTime(new Date(2026, 11, 18, 23, 30));
+      refuse(3570);
+      await search("lake");
+      await expectMessage(
+        told(english.tags.limited, "tomorrow at about 00:30"),
+      );
+    });
   });
 
   test("a search takes its time", async () => {

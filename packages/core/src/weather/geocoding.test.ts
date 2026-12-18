@@ -9,7 +9,11 @@ import { completePlace, findPlaces } from "./geocoding.ts";
 const answering = (body: unknown, accepted = true) =>
   vi.fn(async (address: string) => {
     void address;
-    return { ok: accepted, json: async () => body };
+    return {
+      ok: accepted,
+      status: accepted ? 200 : 400,
+      json: async () => body,
+    };
   });
 /** What the only request asked for. */
 const asked = (fetch: ReturnType<typeof answering>) => {

@@ -1,6 +1,7 @@
-import { maxTagsLength, settings } from "@momentum/core";
+import { formatTime, maxTagsLength, settings } from "@momentum/core";
 import { Input } from "@momentum/ui";
 import { useTranslation } from "react-i18next";
+import { useLocale } from "../../i18n/use-locale.ts";
 import { useSetting } from "../../platform/PlatformProvider.tsx";
 import { useSettingField } from "../../stores/setting-field.ts";
 import { useFoundPhotos } from "../../widgets/background/use-found-photos.ts";
@@ -29,15 +30,27 @@ export function PhotoTags() {
   );
 }
 
+const isToday = (time: Date) =>
+  time.toDateString() === new Date().toDateString();
+
 function useSearchMessage(): string {
   const [translate] = useTranslation();
+  const locale = useLocale();
   const tags = useSetting(settings.openverseTags);
-  const { photos, isPending, isSearching, answered } = useFoundPhotos(tags);
+  const { photos, outcome, isPending, isSearching } = useFoundPhotos(tags);
 
   if (tags === "") return translate("tags.none");
   if (photos.length > 0) {
     return translate("tags.found", { count: photos.length });
   }
-  if (isPending || isSearching) return translate("tags.searching");
-  return translate(answered ? "tags.nothing" : "tags.unavailable");
+  // Without an outcome, the search waits for the tab to be seen or for a network.
+  if (isPending || isSearching || outcome === null) {
+    return translate("tags.searching");
+  }
+  if (outcome.answered) return translate("tags.nothing");
+  const retryAt = new Date(outcome.retryAt);
+  const when = translate(isToday(retryAt) ? "tags.today" : "tags.tomorrow", {
+    time: formatTime(retryAt, locale),
+  });
+  return translate(outcome.limited ? "tags.limited" : "tags.failed", { when });
 }

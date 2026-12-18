@@ -75,6 +75,33 @@ export async function keepOwnPhotos(page: Page): Promise<void> {
   await expect.poll(() => shownPicture(page)).not.toMatch(/^blob:/);
 }
 
+/** Openverse refuses: the address has made all the searches it may. */
+export async function meetTheLimitOfOpenverse(watched: Page): Promise<void> {
+  const context = watched.context();
+  await context.route(/^https:\/\/api\.openverse\.org\/v1\/images\//, (route) =>
+    route.fulfill({
+      status: 429,
+      json: {
+        detail: "Request was throttled. Expected available in 6324 seconds.",
+      },
+    }),
+  );
+  // The browser reports the refusal as an error, so it comes in a tab of its
+  // own. The first tab closes, or it would search for the new tags as well.
+  await watched.close();
+  const page = await context.newPage();
+  await page.goto("./");
+  await openBackgroundSettings(page);
+  await page.getByRole("radio", { name: "By tags" }).check();
+  const tags = page.getByRole("textbox", { name: "Tags" });
+  await tags.fill("sea");
+  await tags.press("Enter");
+
+  await expect(
+    page.getByText(/^Openverse allows only a few searches a day/),
+  ).toContainText(/can be made (tomorrow )?at about \d\d:\d\d;/);
+}
+
 export async function findPhotosByTags(page: Page): Promise<void> {
   await openBackgroundSettings(page);
   await page.getByRole("radio", { name: "By tags" }).check();

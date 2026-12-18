@@ -37,7 +37,10 @@
     "none": "Write what you would like to see. Until then the page shows landscapes.",
     "searching": "Searching…",
     "nothing": "Nothing has been found for these tags, so the page shows landscapes.",
-    "unavailable": "Openverse cannot be reached now, so the page shows landscapes. One of the next tabs will try again.",
+    "limited": "Openverse allows only a few searches a day, and they have run out. The next one can be made {{when}}; until then the page shows landscapes.",
+    "failed": "Openverse has not answered, so the page shows landscapes. It will be asked again {{when}}.",
+    "today": "at about {{time}}",
+    "tomorrow": "tomorrow at about {{time}}",
     "about": "The search is made using Openverse. Openverse does not endorse or certify Momentum.",
     "found": "Photos found: {{count}}"
   },
