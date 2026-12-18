@@ -44,3 +44,30 @@ test("the demo keeps its data in this browser, under a prefix of its own", async
     ]),
   );
 });
+
+test("the demo has an icon and a preview for links", async ({
+  page,
+  request,
+}) => {
+  const icons = await page
+    .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+    .evaluateAll((links) =>
+      links.map((link) => (link as HTMLLinkElement).href),
+    );
+  expect(icons).toHaveLength(3);
+  for (const icon of icons) expect((await request.get(icon)).ok()).toBe(true);
+
+  const preview = await page
+    .locator('meta[property="og:image"]')
+    .getAttribute("content");
+  expect(preview).toBe("https://constantinetu.github.io/Momentum/preview.jpg");
+  // The same picture, served by this build.
+  const served = await request.get(
+    new URL(new URL(preview!).pathname, page.url()).href,
+  );
+  expect(served.headers()["content-type"]).toBe("image/jpeg");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /new-tab dashboard/,
+  );
+});
