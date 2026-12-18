@@ -51,10 +51,19 @@ test("every panel opens in full on a screen of 360 by 740", async ({
     const panel = page.getByRole("dialog", { name });
     await expect(panel).toBeVisible();
 
-    const box = (await panel.boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(360);
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    // Even with reduced motion a panel slides in for one frame, so it is
+    // measured once it has come to rest, as the menus on a phone are.
+    const edges = async () => {
+      const box = (await panel.boundingBox())!;
+      return { left: box.x, right: box.x + box.width };
+    };
+    await expect
+      .poll(async () => (await edges()).left)
+      .toBeGreaterThanOrEqual(0);
+    await expect
+      .poll(async () => (await edges()).right)
+      .toBeLessThanOrEqual(360);
+    await expect.poll(() => overflow(page)).toBeLessThanOrEqual(0);
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
   }
