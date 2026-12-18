@@ -2,6 +2,7 @@ import {
   createRecordStore,
   type FileStore,
   localRecords,
+  type TabChannel,
   settingRecords,
   type StoragePort,
 } from "@momentum/core";
@@ -13,6 +14,7 @@ export const createPlatform = (
   { sync, local }: StoragePort,
   shell: ShellCapabilities,
   files: FileStore,
+  channel: TabChannel,
 ): Platform => ({
   shell,
   settings: createRecordStore({
@@ -27,4 +29,5 @@ export const createPlatform = (
   }),
   cache: local,
   files,
+  channel,
 });

@@ -136,7 +136,9 @@ test("the data of this device has notices of its own, after the settings", async
 
 test.each([
   ...settingRecords.map(({ key }) => key),
-  ...localRecords.map(({ prefix }) => `${prefix}some-id`),
+  ...localRecords.map((record) =>
+    "key" in record ? record.key : `${record.prefix}some-id`,
+  ),
 ])("%s has a name for the notices", (key) => {
   expect(Object.keys(english.data)).toContain(dataName(key));
 });

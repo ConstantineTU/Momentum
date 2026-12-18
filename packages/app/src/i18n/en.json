@@ -73,6 +73,19 @@
     "own": "Your photo",
     "found": "found with"
   },
+  "player": {
+    "previous": "Previous track",
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next track",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume",
+    "position": "Position in the track",
+    "playlist": "Playlist",
+    "skipped": "{{title}} cannot be played, so the next track plays.",
+    "stopped": "No track can be played right now. Try again later."
+  },
   "weather": {
     "city": "City",
     "place": "City: {{name}}",
@@ -161,6 +174,7 @@
     "weather-place": "city for the weather",
     "widgets": "visible widgets",
     "todos": "tasks",
-    "bookmarks": "bookmarks"
+    "bookmarks": "bookmarks",
+    "player": "music player"
   }
 }

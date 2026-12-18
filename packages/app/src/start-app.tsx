@@ -33,10 +33,12 @@ export async function startApp(
 ): Promise<void> {
   window.addEventListener("pageshow", restartWhenRestored);
 
+  const channel = createTabChannel();
   const platform = createPlatform(
     storage,
     shell,
-    createFileStore({ channel: createTabChannel(), isPrivate }),
+    createFileStore({ channel, isPrivate }),
+    channel,
   );
   // A storage that cannot be read leaves the defaults, not an empty page.
   await Promise.all(

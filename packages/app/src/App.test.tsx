@@ -7,6 +7,7 @@ import { App } from "./App.tsx";
 import english from "./i18n/en.json" with { type: "json" };
 import { createPlatform } from "./platform/create-platform.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
+import { createTestTabs } from "./testing/test-channel.ts";
 import { createTestFiles } from "./testing/test-files.ts";
 import { type WidgetDefinition, widgets } from "./widgets/registry.ts";
 
@@ -30,6 +31,7 @@ const openApp = async (options: {
     storage,
     { linkTarget: "_self", ...options.shell },
     createTestFiles(),
+    createTestTabs()(),
   );
   await platform.settings.load();
   await platform.localData.load();

@@ -7,6 +7,7 @@ import {
   type RecordStore,
   type SingleRecord,
   type StorageArea,
+  type TabChannel,
 } from "@momentum/core";
 import {
   createContext,
@@ -26,6 +27,8 @@ export interface Platform {
   readonly cache: StorageArea;
   /** The photos that the user has added. */
   readonly files: FileStore;
+  /** Reaches the other open tabs of the app. */
+  readonly channel: TabChannel;
 }
 
 const PlatformContext = createContext<Platform | null>(null);
@@ -56,6 +59,8 @@ export const useCache = (): StorageArea => usePlatform().cache;
 
 export const useFiles = (): FileStore => usePlatform().files;
 
+export const useTabChannel = (): TabChannel => usePlatform().channel;
+
 /** Whether the files stay, also when that turns out later. */
 export function useFileState(): FileStoreState {
   const files = useFiles();
@@ -67,6 +72,14 @@ export function useSetting<Data>(record: SingleRecord<Data>): Data {
   const settings = useSettings();
   return useSyncExternalStore(settings.subscribe, () =>
     recordValue(settings.getState(), record),
+  );
+}
+
+/** A record of this device, also when another tab changes it. */
+export function useLocalValue<Data>(record: SingleRecord<Data>): Data {
+  const localData = useLocalData();
+  return useSyncExternalStore(localData.subscribe, () =>
+    recordValue(localData.getState(), record),
   );
 }
 
