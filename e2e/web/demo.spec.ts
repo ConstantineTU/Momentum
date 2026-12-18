@@ -30,7 +30,11 @@ test("the demo keeps its data in this browser, under a prefix of its own", async
       .or(bookmark.getByText("E", { exact: true }))
       .first(),
   ).toBeVisible();
+  // The form closes once the bookmark is saved; an earlier Escape would only
+  // close the form.
+  await expect(page.getByRole("textbox", { name: "Address" })).toBeHidden();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Links" })).toBeHidden();
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("switch", { name: "Quote" }).click();
 

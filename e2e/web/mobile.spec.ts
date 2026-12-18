@@ -39,6 +39,9 @@ test("every panel opens in full on a screen of 360 by 740", async ({
     Links: async () => {
       await openLinks(page);
       await addBookmark(page, "example.com");
+      // The form closes once the bookmark is saved; an earlier Escape would
+      // only close the form.
+      await expect(page.getByRole("textbox", { name: "Address" })).toBeHidden();
     },
     Settings: () => page.getByRole("button", { name: "Settings" }).click(),
   };
