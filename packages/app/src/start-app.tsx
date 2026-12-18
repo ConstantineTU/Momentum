@@ -2,7 +2,9 @@ import type { StoragePort } from "@momentum/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { createTabChannel } from "./platform/broadcast-channel.ts";
 import { createPlatform } from "./platform/create-platform.ts";
+import { createFileStore } from "./platform/file-store.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
 import { widgets } from "./widgets/registry.ts";
 
@@ -21,14 +23,21 @@ export async function startApp(
   {
     storage,
     shell,
+    isPrivate = false,
   }: {
     readonly storage: StoragePort;
     readonly shell: ShellCapabilities;
+    /** Whether the window forgets everything when it closes. */
+    readonly isPrivate?: boolean;
   },
 ): Promise<void> {
   window.addEventListener("pageshow", restartWhenRestored);
 
-  const platform = createPlatform(storage, shell);
+  const platform = createPlatform(
+    storage,
+    shell,
+    createFileStore({ channel: createTabChannel(), isPrivate }),
+  );
   // A storage that cannot be read leaves the defaults, not an empty page.
   await Promise.all(
     [platform.settings, platform.localData].map((store) =>

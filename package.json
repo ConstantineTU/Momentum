@@ -16,6 +16,7 @@
     "format": "prettier . --write",
     "test": "vitest run",
     "e2e": "npm run build:e2e --workspace @momentum/extension && npm run build --workspace @momentum/web && playwright test",
+    "feed:build": "node packages/feed-pipeline/src/build-feed.ts",
     "check:ui": "node scripts/check-ui.mjs",
     "check:manifest": "node scripts/check-manifest.mjs",
     "lint:firefox": "web-ext lint --source-dir apps/extension/.output/firefox-mv3"

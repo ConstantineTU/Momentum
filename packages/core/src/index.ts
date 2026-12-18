@@ -4,6 +4,26 @@ export {
   maxBookmarkTitleLength,
 } from "./bookmarks/bookmarks.ts";
 export { iconAddress, parseAddress, readableHost } from "./bookmarks/url.ts";
+export { readCachedFeed, refreshFeed } from "./feed/feed-client.ts";
+export type { Feed } from "./feed/feed-schema.ts";
+export {
+  type FoundPhotos,
+  readFoundPhotos,
+  searchPhotos,
+} from "./openverse/openverse.ts";
+export type { Photo } from "./photos/photo.ts";
+export {
+  type TabChannel,
+  type TabMessage,
+  tabMessageSchema,
+} from "./ports/channel.ts";
+export type { Fetch } from "./ports/fetch.ts";
+export type {
+  FileArea,
+  FileStore,
+  FileStoreState,
+  StoredFile,
+} from "./ports/files.ts";
 export type {
   StorageArea,
   StorageChange,
@@ -17,6 +37,7 @@ export {
   type Locale,
   localeSchema,
   maxNameLength,
+  maxTagsLength,
   type Place,
   settingRecords,
   settings,
@@ -46,5 +67,4 @@ export {
   findPlaces,
   type PlaceSuggestion,
 } from "./weather/geocoding.ts";
-export type { Fetch } from "./weather/open-meteo.ts";
 export { isWeatherCode, weatherIcon } from "./weather/wmo.ts";

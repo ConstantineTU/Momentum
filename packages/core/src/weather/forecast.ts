@@ -1,6 +1,7 @@
+import type { Fetch } from "../ports/fetch.ts";
 import type { Place } from "../storage/settings.ts";
 import { z } from "../zod.ts";
-import { askOpenMeteo, type Fetch } from "./open-meteo.ts";
+import { askOpenMeteo } from "./open-meteo.ts";
 
 const answerSchema = z.object({
   current: z.object({

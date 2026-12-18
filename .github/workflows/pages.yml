@@ -1,0 +1,95 @@
+name: Pages
+
+# Once a day, because every day has a feed of its own.
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pages.yml
+      - scripts/assemble-site.mjs
+      - package-lock.json
+      - packages/**
+      - apps/web/**
+  # Only for what the site is made with: when Commons is down, other changes must
+  # not have to wait for it.
+  pull_request:
+    paths:
+      - .github/workflows/pages.yml
+      - scripts/assemble-site.mjs
+      - packages/feed-pipeline/**
+      - packages/core/src/feed/**
+      - packages/core/src/photos/**
+
+# The build runs code from hundreds of packages, so the token can only read.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      feed: ${{ steps.feed.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the version of 2021
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 8fddecabafcc2db8924926be9a3e43a7645033b6
+          path: version-2021
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      # The site can go out without a feed. The last job then fails the run.
+      - name: Build the feed
+        id: feed
+        continue-on-error: true
+        run: npm run feed:build -- --out feed --contact "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+      - run: node scripts/assemble-site.mjs --old version-2021 --feed feed/feed.json --out site
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site/
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/
+
+  # Runs none of our code, because it is the one job that can change the site.
+  deploy:
+    needs: build
+    # Without a new feed the daily run changes nothing, so the last one stays.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' &&
+      (github.event_name != 'schedule' || needs.build.outputs.feed == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  feed:
+    needs: [build, deploy]
+    if: ${{ !cancelled() && needs.build.outputs.feed == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::There is no new feed. Installed copies keep their last one."
+          exit 1

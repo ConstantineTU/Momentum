@@ -1,0 +1,122 @@
+{
+  "result_count": 163,
+  "page_count": 9,
+  "page_size": 20,
+  "page": 1,
+  "results": [
+    {
+      "id": "3350d30a-55a6-4912-a61f-44de222c294a",
+      "title": "Mountain lake view between trees",
+      "indexed_on": "2021-12-22T23:22:57.019082Z",
+      "foreign_landing_url": "https://wordpress.org/photos/photo/12261b91fb/",
+      "url": "https://pd.w.org/2021/12/12261b91fba359867.64939140-2048x1366.jpg",
+      "creator": "annezazu",
+      "creator_url": "https://nomad.blog/",
+      "license": "cc0",
+      "license_version": "1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "provider": "wordpress",
+      "source": "wordpress",
+      "category": "photograph",
+      "filesize": 821417,
+      "filetype": "jpg",
+      "tags": [
+        {
+          "name": "lake",
+          "accuracy": null,
+          "unstable__provider": "wordpress"
+        },
+        {
+          "name": "mountain",
+          "accuracy": null,
+          "unstable__provider": "wordpress"
+        }
+      ],
+      "attribution": "\"Mountain lake view between trees\" by annezazu is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+      "fields_matched": ["title", "tags.name"],
+      "mature": false,
+      "height": 1366,
+      "width": 2048,
+      "thumbnail": "https://api.openverse.org/v1/images/3350d30a-55a6-4912-a61f-44de222c294a/thumb/",
+      "detail_url": "https://api.openverse.org/v1/images/3350d30a-55a6-4912-a61f-44de222c294a/",
+      "related_url": "https://api.openverse.org/v1/images/3350d30a-55a6-4912-a61f-44de222c294a/related/",
+      "unstable__sensitivity": []
+    },
+    {
+      "id": "e128df31-839d-4121-ba30-09d1f7b2882c",
+      "title": "Secluded mountain lake in the Sierra Nevadas with the mountain reflection on the water",
+      "indexed_on": "2022-02-23T22:25:27.946694Z",
+      "foreign_landing_url": "https://wordpress.org/photos/photo/3161eaf6dd/",
+      "url": "https://pd.w.org/2022/01/3161eaf6dd483681.65059112-2048x1536.jpg",
+      "creator": "Jennifer Bourn",
+      "creator_url": "https://jenniferbourn.com",
+      "license": "cc0",
+      "license_version": "1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "provider": "wordpress",
+      "source": "wordpress",
+      "category": "photograph",
+      "filesize": 692716,
+      "filetype": "jpg",
+      "tags": [
+        {
+          "name": "lake",
+          "accuracy": null,
+          "unstable__provider": "wordpress"
+        },
+        {
+          "name": "landscape",
+          "accuracy": null,
+          "unstable__provider": "wordpress"
+        }
+      ],
+      "attribution": "\"Secluded mountain lake in the Sierra Nevadas with the mountain reflection on the water\" by Jennifer Bourn is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+      "fields_matched": ["title", "tags.name"],
+      "mature": false,
+      "height": 1536,
+      "width": 2048,
+      "thumbnail": "https://api.openverse.org/v1/images/e128df31-839d-4121-ba30-09d1f7b2882c/thumb/",
+      "detail_url": "https://api.openverse.org/v1/images/e128df31-839d-4121-ba30-09d1f7b2882c/",
+      "related_url": "https://api.openverse.org/v1/images/e128df31-839d-4121-ba30-09d1f7b2882c/related/",
+      "unstable__sensitivity": []
+    },
+    {
+      "id": "e4a169d0-210f-410b-8ce1-8aa03c4c4a3c",
+      "title": "Lake Lugano with San Salvatore mountain, Switzerland",
+      "indexed_on": "2022-02-23T22:25:27.946694Z",
+      "foreign_landing_url": "https://wordpress.org/photos/photo/74661edbda/",
+      "url": "https://pd.w.org/2022/01/74661edbda199f9b5.58167211-2048x1536.jpg",
+      "creator": "Martin Sauter",
+      "creator_url": "https://www.metoki.ch",
+      "license": "cc0",
+      "license_version": "1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "provider": "wordpress",
+      "source": "wordpress",
+      "category": "photograph",
+      "filesize": 704813,
+      "filetype": "jpg",
+      "tags": [
+        {
+          "name": "cloud",
+          "accuracy": null,
+          "unstable__provider": "wordpress"
+        },
+        {
+          "name": "lake",
+          "accuracy": null,
+          "unstable__provider": "wordpress"
+        }
+      ],
+      "attribution": "\"Lake Lugano with San Salvatore mountain, Switzerland\" by Martin Sauter is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+      "fields_matched": ["title", "tags.name"],
+      "mature": false,
+      "height": 1536,
+      "width": 2048,
+      "thumbnail": "https://api.openverse.org/v1/images/e4a169d0-210f-410b-8ce1-8aa03c4c4a3c/thumb/",
+      "detail_url": "https://api.openverse.org/v1/images/e4a169d0-210f-410b-8ce1-8aa03c4c4a3c/",
+      "related_url": "https://api.openverse.org/v1/images/e4a169d0-210f-410b-8ce1-8aa03c4c4a3c/related/",
+      "unstable__sensitivity": []
+    }
+  ]
+}

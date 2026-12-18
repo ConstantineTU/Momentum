@@ -1,6 +1,7 @@
+import type { Fetch } from "../ports/fetch.ts";
 import type { Locale, Place } from "../storage/settings.ts";
 import { z } from "../zod.ts";
-import { askOpenMeteo, type Fetch } from "./open-meteo.ts";
+import { askOpenMeteo } from "./open-meteo.ts";
 
 const service = "https://geocoding-api.open-meteo.com/v1";
 

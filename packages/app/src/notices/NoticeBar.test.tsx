@@ -9,6 +9,7 @@ import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
 import english from "../i18n/en.json" with { type: "json" };
 import { renderInApp } from "../testing/render-in-app.tsx";
+import { createTestFiles } from "../testing/test-files.ts";
 import { dataName, NoticeBar } from "./NoticeBar.tsx";
 
 afterEach(cleanup);
@@ -34,6 +35,12 @@ test("settings of a newer version are reported and stay as they are", async () =
 
   expect(messages()).toEqual([english.notices.readOnly.settings]);
   expect(await storage.sync.list("")).toEqual(newerLanguage);
+});
+
+test("a page that is too old for the photos has to be reloaded", async () => {
+  await renderInApp(<NoticeBar />, { files: createTestFiles("outdated") });
+
+  expect(messages()).toEqual([english.notices.outdatedFiles]);
 });
 
 describe("a record that cannot be read", () => {

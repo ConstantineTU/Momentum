@@ -82,13 +82,15 @@ test("the keyboard reaches every switch, uses it and leaves", async () => {
   const { panel } = await openSettings();
   const switches = panel.getAllByRole("switch");
 
-  // The chosen language has the focus when the panel opens.
-  expect(document.activeElement).toBe(
+  // The open tab has the focus when the panel opens.
+  for (const item of [
+    panel.getByRole("tab", { name: "Main" }),
+    panel.getByRole("tabpanel", { name: "Main" }),
     panel.getByRole("radio", { name: "English" }),
-  );
-  for (const item of switches) {
-    await userEvent.tab();
+    ...switches,
+  ]) {
     expect(document.activeElement).toBe(item);
+    if (item !== switches.at(-1)) await userEvent.tab();
   }
   await userEvent.keyboard(" ");
   expect(switches.at(-1)!.getAttribute("aria-checked")).toBe("false");

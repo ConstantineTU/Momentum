@@ -1,5 +1,7 @@
 import {
   collectionItems,
+  type FileStore,
+  type FileStoreState,
   type RecordCollection,
   recordValue,
   type RecordStore,
@@ -22,6 +24,8 @@ export interface Platform {
   readonly localData: RecordStore;
   /** Answers of the network, kept for all tabs. */
   readonly cache: StorageArea;
+  /** The photos that the user has added. */
+  readonly files: FileStore;
 }
 
 const PlatformContext = createContext<Platform | null>(null);
@@ -49,6 +53,14 @@ export const useSettings = (): RecordStore => usePlatform().settings;
 export const useLocalData = (): RecordStore => usePlatform().localData;
 
 export const useCache = (): StorageArea => usePlatform().cache;
+
+export const useFiles = (): FileStore => usePlatform().files;
+
+/** Whether the files stay, also when that turns out later. */
+export function useFileState(): FileStoreState {
+  const files = useFiles();
+  return useSyncExternalStore(files.subscribe, files.getState);
+}
 
 /** The current value of a setting, also when another tab changes it. */
 export function useSetting<Data>(record: SingleRecord<Data>): Data {

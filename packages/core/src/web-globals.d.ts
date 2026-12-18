@@ -13,3 +13,8 @@ declare class URL {
 declare class URLSearchParams {
   constructor(query: Readonly<Record<string, string>>);
 }
+
+declare class Blob {
+  readonly size: number;
+  readonly type: string;
+}

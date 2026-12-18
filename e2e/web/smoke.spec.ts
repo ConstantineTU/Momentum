@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
+import { credit } from "../support/background.ts";
 import { addBookmark, openLinks } from "../support/bookmarks.ts";
 import { test } from "../support/demo-test.ts";
 import { changeSettingsAndReload } from "../support/settings.ts";
@@ -13,7 +14,7 @@ const storeSetting = (page: Page, name: string, data: unknown) =>
   ] as const);
 
 test("the demo is accessible and fits the screen", async ({ page }) => {
-  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+  await expect(credit(page)).toBeVisible();
 
   await expectAccessible(page);
   // Not innerWidth: a phone zooms out from a page that is too wide, and then
