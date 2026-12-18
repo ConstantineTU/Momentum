@@ -106,6 +106,15 @@ test("a credit loses what could turn or hide the text around it", () => {
   );
 });
 
+test.each(["Jane \u200e Doe", "Jane\u0007\n\u202a Doe", "Anna\nSmith"])(
+  "a credit cleaned twice is the same as once: %j",
+  (name) => {
+    const cleaned = cleanCredit(name);
+    expect(cleaned.split(" ")).toHaveLength(2);
+    expect(cleanCredit(cleaned)).toBe(cleaned);
+  },
+);
+
 test("a credit keeps its own letters and signs", () => {
   const name = "© Simo Räsänen / Асылхан Абдрахманов / نگار‌ها";
   expect(cleanCredit(name)).toBe(name);

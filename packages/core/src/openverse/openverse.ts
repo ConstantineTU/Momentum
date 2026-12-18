@@ -1,4 +1,4 @@
-import { foundPhotoSchema, type Photo } from "../photos/photo.ts";
+import { foundPhotoSchema, type Photo, usablePhotos } from "../photos/photo.ts";
 import { fillsScreen, wikimediaCopies } from "../photos/screen-copies.ts";
 import type { Fetch } from "../ports/fetch.ts";
 import type { StorageArea } from "../ports/storage.ts";
@@ -100,9 +100,6 @@ const toWords = (tags: string): string =>
     .filter(Boolean)
     .join(" ");
 
-const usable = (schema: z.ZodType<Photo>, items: readonly unknown[]) =>
-  items.flatMap((item) => schema.safeParse(item).data ?? []);
-
 async function ask(
   fetch: Fetch,
   query: Readonly<Record<string, string>>,
@@ -111,7 +108,7 @@ async function ask(
     `https://api.openverse.org/v1/images/?${new URLSearchParams(query)}`,
   );
   const { results } = answerSchema.parse(await answer.json());
-  return usable(resultSchema, results);
+  return usablePhotos(resultSchema, results);
 }
 
 /**
@@ -124,12 +121,33 @@ async function findPhotos(fetch: Fetch, words: string): Promise<Photo[]> {
   return photographs.length > 0 ? photographs : ask(fetch, query);
 }
 
-async function readCache(cache: StorageArea, words: string) {
+async function readEntry(cache: StorageArea) {
   const { [cacheKey]: stored } = await cache.read([cacheKey]);
-  const known = cacheSchema.safeParse(stored).data;
+  return cacheSchema.safeParse(stored).data ?? null;
+}
+
+async function readCache(cache: StorageArea, words: string) {
+  const known = await readEntry(cache);
   return known?.words === words
-    ? { ...known, photos: usable(foundPhotoSchema, known.photos) }
+    ? { ...known, photos: usablePhotos(foundPhotoSchema, known.photos) }
     : null;
+}
+
+type CacheEntry = z.infer<typeof cacheSchema>;
+
+/**
+ * Whether what a search has come to belongs in the cache: a later search has
+ * the last word, but an answer is worth more than a search under way.
+ */
+const replaces = (entry: CacheEntry, latest: CacheEntry | null) =>
+  !latest ||
+  entry.askedAt >= latest.askedAt ||
+  (entry.words === latest.words && entry.answered && !latest.answered);
+
+async function store(cache: StorageArea, entry: CacheEntry) {
+  if (!replaces(entry, await readEntry(cache))) return;
+  // If it cannot be stored, the next tab asks again, and that is all.
+  await cache.write({ [cacheKey]: entry }).catch(() => {});
 }
 
 /** What the last search for the tags has found, if it was the last of all. */
@@ -144,7 +162,7 @@ export async function readFoundPhotos(
 /**
  * Photos for the tags. Openverse answers ten searches a day, so an answer is
  * good for a day, also when nothing has been found, and after a failure the next
- * try is an hour later. Rejects only when the search has been called off.
+ * try is an hour later.
  */
 export async function searchPhotos(
   cache: StorageArea,
@@ -162,18 +180,21 @@ export async function searchPhotos(
   // Commas alone are no tags.
   if (words === "") return { photos: [], answered: true };
 
-  const photos = await findPhotos(fetch, words).catch((error: unknown) => {
-    if (error instanceof Error && error.name === "AbortError") throw error;
-    return null;
+  const askedAt = now.getTime();
+  // A search counts as a failure until its answer is in: Openverse has counted
+  // it, also when the tab closes before the answer.
+  await store(cache, {
+    words,
+    askedAt,
+    answered: false,
+    photos: known?.photos ?? [],
   });
+  const photos = await findPhotos(fetch, words).catch(() => null);
   const found = {
     // Another tab may have had more luck in the meantime.
     photos: photos ?? (await readCache(cache, words))?.photos ?? [],
     answered: photos !== null,
   };
-  // If it cannot be stored, the next tab asks again, and that is all.
-  await cache
-    .write({ [cacheKey]: { words, askedAt: now.getTime(), ...found } })
-    .catch(() => {});
+  await store(cache, { words, askedAt, ...found });
   return found;
 }

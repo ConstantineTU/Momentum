@@ -99,7 +99,13 @@ const landscapes = (feed: Feed | null, time: TimeOfDay): PhotoSet => ({
 
 async function load({ open, ...photo }: Candidate) {
   const { url, minWidth } = await open();
-  await loadImage(url, timeLimit, minWidth);
+  try {
+    await loadImage(url, timeLimit, minWidth);
+  } catch (error) {
+    // Lets go of an own photo. Other addresses do not mind.
+    URL.revokeObjectURL(url);
+    throw error;
+  }
   return { ...photo, url };
 }
 

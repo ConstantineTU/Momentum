@@ -70,7 +70,9 @@ class FakeImage {
     asked.push(url);
     // A site that promised more.
     if (url.includes("preview")) this.naturalWidth = 1024;
-    if (!url.includes("wikimedia") || pictures === "arrive") {
+    if (url === "blob:broken") {
+      queueMicrotask(() => this.onerror());
+    } else if (!url.includes("wikimedia") || pictures === "arrive") {
       queueMicrotask(() => this.onload());
     } else if (pictures === "fail") {
       queueMicrotask(() => this.onerror());
@@ -400,6 +402,16 @@ describe("own photos", () => {
     await expectShown("blob:two");
   });
 
+  test("leave the memory when their picture is broken", async () => {
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    await add("broken", "two");
+    startAt(0, 2);
+    await open();
+
+    await expectShown("blob:two");
+    expect(revoke.mock.calls).toEqual([["blob:broken"]]);
+  });
+
   test("leave the memory once another picture covers them", async () => {
     const revoke = vi.spyOn(URL, "revokeObjectURL");
     await add("one", "two");
@@ -506,6 +518,34 @@ describe("photos for the tags", () => {
     expect(request).toHaveBeenCalledOnce();
     // No landscape on the way to it.
     expect(asked).toEqual([result("anna").url]);
+  });
+
+  test("are asked for once, also when the page stops waiting", async () => {
+    const answer = Promise.withResolvers<Response>();
+    // Like fetch, it gives up when its signal says so.
+    const request = vi.fn(
+      (address: string, init?: RequestInit) =>
+        new Promise<Response>((resolve, reject) => {
+          void address;
+          init?.signal?.addEventListener("abort", () =>
+            reject(init.signal!.reason as Error),
+          );
+          void answer.promise.then(resolve);
+        }),
+    );
+    vi.stubGlobal("fetch", request);
+    const app = await open("lake");
+    await waitFor(() => expect(request).toHaveBeenCalledOnce());
+    const choose = (source: "openverse" | "feed") =>
+      act(() => app.settings.save(settings.backgroundSource, source));
+
+    await choose("feed");
+    await settle();
+    await choose("openverse");
+    answer.resolve(Response.json({ results: [result("anna")] }));
+
+    await waitFor(() => expect(author()).toBe("anna"));
+    expect(request).toHaveBeenCalledOnce();
   });
 
   test("change with the tags, and start anywhere again", async () => {

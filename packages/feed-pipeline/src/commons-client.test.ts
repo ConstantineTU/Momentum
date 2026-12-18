@@ -4,7 +4,11 @@ import { createCommons } from "./commons-client.ts";
 
 /** A server that gives its answers one after another. */
 function connect(...answers: readonly (() => Response)[]) {
-  const requests: { url: URL; agent: string | null }[] = [];
+  const requests: {
+    url: URL;
+    agent: string | null;
+    signal: AbortSignal | null | undefined;
+  }[] = [];
   let running = 0;
   let mostAtOnce = 0;
   const fetch = async (address: string | URL | Request, init?: RequestInit) => {
@@ -13,6 +17,7 @@ function connect(...answers: readonly (() => Response)[]) {
     requests.push({
       url: new URL(String(address)),
       agent: new Headers(init?.headers).get("user-agent"),
+      signal: init?.signal,
     });
     await Promise.resolve();
     running -= 1;
@@ -139,6 +144,22 @@ describe("a failure", () => {
     expect(requests).toHaveLength(5);
     const pauses = wait.mock.calls.flat();
     expect(pauses.slice(0, 4)).toEqual([7000, 10_000, 20_000, 40_000]);
+  });
+
+  test("cut off on the way is tried again, and no request may hang", async () => {
+    const { requests, fetch, wait } = connect(
+      () => new Response('{"query": {"pa', { status: 200 }),
+      () => Response.json(files("Karula")),
+    );
+
+    const found = await createCommons({ fetch, wait }).search("anything");
+
+    expect(found).toHaveLength(1);
+    expect(requests).toHaveLength(2);
+    for (const { signal } of requests) {
+      expect(signal).toBeInstanceOf(AbortSignal);
+      expect(signal!.aborted).toBe(false);
+    }
   });
 
   test.each([

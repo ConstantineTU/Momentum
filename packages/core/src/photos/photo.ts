@@ -6,9 +6,17 @@ export const maxCreditLength = 100;
 // They draw nothing themselves, but some turn or hide the text around them.
 const invisible = /[\p{Cc}\p{Bidi_Control}]/gu;
 
-/** The name that a photo asks to be shown with, in one line of plain text. */
+/**
+ * The name that a photo asks to be shown with, in one line of plain text. A
+ * second cleaning changes nothing: the feed is checked by cleaning it again.
+ */
 export const cleanCredit = (text: string): string =>
-  text.replace(/\s+/g, " ").replace(invisible, "").trim();
+  text
+    .replace(/\s+/g, " ")
+    .replace(invisible, "")
+    // The spaces on both sides of what has gone.
+    .replace(/ {2,}/g, " ")
+    .trim();
 
 const address = (hostname: RegExp) => z.url({ protocol: /^https$/, hostname });
 
@@ -60,3 +68,9 @@ export const foundPhotoSchema = photoFrom({
   source: z.regexes.domain,
   image: z.regexes.domain,
 });
+
+/** Leaves out what cannot be shown: one such photo must not cost the others. */
+export const usablePhotos = (
+  schema: z.ZodType<Photo>,
+  photos: readonly unknown[],
+): Photo[] => photos.flatMap((photo) => schema.safeParse(photo).data ?? []);

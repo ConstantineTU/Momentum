@@ -35,13 +35,9 @@ export function useFoundPhotos(tags: string): {
   });
   const search = useQuery({
     queryKey: ["search for photos", tags],
-    queryFn: async ({ signal }) => {
-      const found = await searchPhotos(
-        cache,
-        fetchInTime(signal),
-        tags,
-        new Date(),
-      );
+    // Goes on when nobody waits any more: Openverse counts it all the same.
+    queryFn: async () => {
+      const found = await searchPhotos(cache, fetchInTime(), tags, new Date());
       client.setQueryData(knownKey, found);
       return found;
     },

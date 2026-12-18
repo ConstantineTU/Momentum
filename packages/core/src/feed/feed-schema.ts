@@ -1,15 +1,9 @@
-import { type Photo, photoSchema } from "../photos/photo.ts";
+import { photoSchema, usablePhotos } from "../photos/photo.ts";
 import { z } from "../zod.ts";
 
-// One unusable photo must not cost the others.
-const usablePhotos = z
+const somePhotos = z
   .array(z.unknown())
-  .transform((photos) =>
-    photos.flatMap((photo): Photo[] => {
-      const { data } = photoSchema.safeParse(photo);
-      return data ? [data] : [];
-    }),
-  )
+  .transform((photos) => usablePhotos(photoSchema, photos))
   .refine((photos) => photos.length > 0);
 
 const feedSchema = z.object({
@@ -18,10 +12,10 @@ const feedSchema = z.object({
   /** The day that the photos were chosen for, such as "2026-12-17". */
   date: z.iso.date(),
   photos: z.object({
-    night: usablePhotos,
-    morning: usablePhotos,
-    afternoon: usablePhotos,
-    evening: usablePhotos,
+    night: somePhotos,
+    morning: somePhotos,
+    afternoon: somePhotos,
+    evening: somePhotos,
   }),
 });
 export type Feed = z.infer<typeof feedSchema>;

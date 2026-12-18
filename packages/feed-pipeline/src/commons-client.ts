@@ -84,6 +84,8 @@ const question = {
  */
 const pauses = [5, 10, 20, 40, 80];
 const second = 1000;
+/** A connection that hangs counts as a failure, which is tried again. */
+const requestLimit = 60 * second;
 
 function readFile({ title, imageinfo, revisions }: ApiPage): CommonsFile[] {
   const [info] = imageinfo ?? [];
@@ -143,9 +145,13 @@ export function createCommons({
       `${service}?${new URLSearchParams(parameters)}`,
       {
         headers: { "User-Agent": agent },
+        signal: AbortSignal.timeout(requestLimit),
       },
     ).catch(() => null);
-    const answer = response?.ok ? ((await response.json()) as ApiAnswer) : null;
+    // An answer cut off on the way is no answer either.
+    const answer = response?.ok
+      ? ((await response.json().catch(() => null)) as ApiAnswer | null)
+      : null;
     if (answer && !answer.error) {
       // An answer that took long was hard to make.
       const tookLong = performance.now() - started > second;

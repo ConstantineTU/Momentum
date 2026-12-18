@@ -108,6 +108,29 @@ test("commas alone are not worth a search", async () => {
   expect(fetch).not.toHaveBeenCalled();
 });
 
+test("a late answer leaves alone what a later search has found", async () => {
+  const cache = newCache();
+  const late = Promise.withResolvers<{
+    ok: boolean;
+    json(): Promise<unknown>;
+  }>();
+  const lateSearch = searchPhotos(cache, () => late.promise, "lake", now);
+  await vi.waitFor(async () =>
+    expect(await readFoundPhotos(cache, "lake")).not.toBeNull(),
+  );
+  const fetch = answering({ ...result, creator: "Boris" });
+  await searchPhotos(cache, fetch, "sea", later(0.1));
+  await searchPhotos(cache, fetch, "lake", later(0.2));
+
+  late.resolve({ ok: true, json: async () => ({ results: [result] }) });
+  await lateSearch;
+
+  expect((await readFoundPhotos(cache, "lake"))!.photos[0]!.author.name).toBe(
+    "Boris",
+  );
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
 test("other tags are asked for at once", async () => {
   const cache = newCache();
   const fetch = answering(result);
@@ -267,7 +290,8 @@ describe("without an answer", () => {
   test("the photos that another tab has got meanwhile stay", async () => {
     const cache = newCache();
     const fail = async () => {
-      await searchPhotos(cache, answering(result), "lake", now);
+      // Another tab, which has started a moment earlier, gets an answer.
+      await searchPhotos(cache, answering(result), "lake", later(-0.1));
       throw failure("TimeoutError");
     };
 
@@ -277,12 +301,19 @@ describe("without an answer", () => {
     expect(await readFoundPhotos(cache, "lake")).toEqual(found);
   });
 
-  test("a search that nobody waits for any more leaves no trace", async () => {
+  test("a search under way keeps other tabs from asking for an hour", async () => {
     const cache = newCache();
-    const abort = () => Promise.reject(failure("AbortError"));
+    await searchPhotos(cache, answering(result), "lake", now);
+    // The tab closes before the answer comes.
+    void searchPhotos(cache, () => new Promise(() => {}), "lake", later(25));
+    await vi.waitFor(async () =>
+      expect((await readFoundPhotos(cache, "lake"))!.answered).toBe(false),
+    );
 
-    await expect(searchPhotos(cache, abort, "lake", now)).rejects.toThrow();
+    const fetch = answering(result);
+    const found = await searchPhotos(cache, fetch, "lake", later(25.9));
 
-    expect(await readFoundPhotos(cache, "lake")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(found).toEqual({ photos: [photo], answered: false });
   });
 });

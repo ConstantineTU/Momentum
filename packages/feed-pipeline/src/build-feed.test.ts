@@ -13,13 +13,23 @@ const samples = {
   evening: "File:Evening on Kathleen Lake.jpg",
 };
 
-/** Commons with that many photos like the sample for every time of day. */
-function commonsWith(amounts: Partial<Record<keyof typeof samples, number>>) {
+/**
+ * Commons with that many photos like the sample for every time of day, and the
+ * given author for all of them.
+ */
+function commonsWith(
+  amounts: Partial<Record<keyof typeof samples, number>>,
+  artist?: string,
+) {
   const copies = Object.entries(samples).flatMap(([time, title]) => {
     const page = recorded.query.pages.find((item) => item.title === title)!;
+    const [info] = page.imageinfo;
+    const metadata = { ...info!.extmetadata, Artist: { value: artist } };
+    const imageinfo = artist ? [{ ...info, extmetadata: metadata }] : [info];
     const amount = amounts[time as keyof typeof samples] ?? 30;
     return Array.from({ length: amount }, (_, index) => ({
       ...page,
+      imageinfo,
       pageid: page.pageid * 100 + index,
       title: `${time} ${index}.jpg`,
     }));
@@ -54,6 +64,13 @@ test("a feed has 20 photos for every time of day, and clients take them all", as
     expect(new Set(sources).size).toBe(20);
     expect(sources.every((source) => source.includes(`/${time}_`))).toBe(true);
   }
+});
+
+test("an invisible mark between two spaces of a credit does not stop it", async () => {
+  await build(undefined, commonsWith({}, "Jane &#8206; Doe"));
+
+  const { photos } = readFeed(JSON.parse(await builtText()))!;
+  expect(photos.night[0]!.author.name).toBe("Jane Doe");
 });
 
 test("a file that several searches find is in the feed once", async () => {
