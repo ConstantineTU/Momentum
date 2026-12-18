@@ -6,7 +6,10 @@ import { settingRecords } from "./settings.ts";
 
 const records = [
   ...settingRecords.map((record) => ({ ...record, name: record.key })),
-  ...localRecords.map((record) => ({ ...record, name: record.prefix })),
+  ...localRecords.map((record) => ({
+    ...record,
+    name: "key" in record ? record.key : record.prefix,
+  })),
 ];
 
 // A mismatch means that stored data changed its shape under the same schema

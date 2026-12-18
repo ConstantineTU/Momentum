@@ -102,7 +102,6 @@ describe("nothing is stored of", () => {
         name: "much.jpg",
         size: 1024 ** 3 - 9,
         createdAt: 0,
-        preview: "",
       },
       new Blob(),
     );

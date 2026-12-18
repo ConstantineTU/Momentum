@@ -3,21 +3,22 @@ import { ImagePlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeleteButton } from "../../components/DeleteButton.tsx";
+import { FileInput } from "../../components/FileInput.tsx";
 import { ignoreSecondClick } from "../../components/ignore-second-click.ts";
 import { formatSize } from "../../i18n/format-size.ts";
 import { useLocale } from "../../i18n/use-locale.ts";
 import { StorageUnavailableNotice } from "../../notices/StorageUnavailableNotice.tsx";
 import { useFiles } from "../../platform/PlatformProvider.tsx";
+import { maxFileMegabytes } from "../../platform/own-files.ts";
+import { useOwnFiles } from "../../platform/use-own-files.ts";
 import {
   addOwnPhoto,
-  maxFileMegabytes,
   type PhotoProblem,
 } from "../../widgets/background/own-photos.ts";
-import { useOwnPhotos } from "../../widgets/background/use-own-photos.ts";
 
 export function OwnPhotos() {
   const [translate] = useTranslation();
-  const photos = useOwnPhotos().data;
+  const photos = useOwnFiles("photo").data;
 
   return (
     <div className="flex flex-col gap-4">
@@ -65,18 +66,10 @@ function AddPhotos() {
         <span className="text-muted-foreground">
           {translate("ownPhotos.hint", { limit: maxFileMegabytes })}
         </span>
-        {/* Lies over the whole label, so that files can be dropped on it. */}
-        <input
-          type="file"
-          multiple
+        <FileInput
           accept="image/jpeg,image/png,image/webp,image/avif"
-          aria-busy={underWay > 0}
-          className="absolute inset-0 cursor-pointer rounded-md text-transparent file:hidden"
-          onChange={({ currentTarget }) => {
-            void add([...currentTarget.files!]);
-            // The same file can be chosen again.
-            currentTarget.value = "";
-          }}
+          busy={underWay > 0}
+          onFiles={(files) => void add(files)}
         />
       </label>
       {/* Stays when it is empty, for screen readers. Then it takes no gap. */}

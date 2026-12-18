@@ -7,6 +7,7 @@ import { createPlatform } from "./platform/create-platform.ts";
 import { createFileStore } from "./platform/file-store.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
 import { widgets } from "./widgets/registry.ts";
+import { guardPageDrops } from "./platform/page-drop-guard.ts";
 
 /**
  * Back can bring out a page that the browser has kept. Firefox drops the
@@ -33,10 +34,12 @@ export async function startApp(
 ): Promise<void> {
   window.addEventListener("pageshow", restartWhenRestored);
 
+  const channel = createTabChannel();
   const platform = createPlatform(
     storage,
     shell,
-    createFileStore({ channel: createTabChannel(), isPrivate }),
+    createFileStore({ channel, isPrivate }),
+    channel,
   );
   // A storage that cannot be read leaves the defaults, not an empty page.
   await Promise.all(
@@ -45,6 +48,7 @@ export async function startApp(
     ),
   );
 
+  guardPageDrops();
   createRoot(container).render(
     <StrictMode>
       <App platform={platform} widgets={widgets} />

@@ -1,0 +1,38 @@
+[
+  {
+    "file": "bach-goldberg-aria",
+    "title": "Aria from the Goldberg Variations",
+    "composer": "Johann Sebastian Bach",
+    "author": { "name": "Kimiko Ishizaka" },
+    "license": {
+      "name": "CC0 1.0",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "source": "https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_01_-_Aria.ogg"
+  },
+  {
+    "file": "bach-prelude-c-major",
+    "title": "Prelude in C major from the Well-Tempered Clavier",
+    "composer": "Johann Sebastian Bach",
+    "author": { "name": "Kimiko Ishizaka" },
+    "license": {
+      "name": "CC0 1.0",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "source": "https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_01_Prelude_No._1_in_C_major,_BWV_846.ogg"
+  },
+  {
+    "file": "satie-gymnopedie-1",
+    "title": "Gymnopédie No. 1",
+    "composer": "Erik Satie",
+    "author": {
+      "name": "Teknopazzo",
+      "url": "https://commons.wikimedia.org/wiki/User:Teknopazzo"
+    },
+    "license": {
+      "name": "CC0 1.0",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "source": "https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg"
+  }
+]

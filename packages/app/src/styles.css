@@ -1,6 +1,8 @@
 /* The one Tailwind entry: both shells import it. Classes are collected from
-   these two packages only, whichever shell runs the build. */
+   these two packages and from what the web demo puts into the page, whichever
+   shell runs the build. */
 @import "tailwindcss" source(none);
 @import "@momentum/ui/globals.css";
 @source ".";
 @source "../../ui/src";
+@source "../../../apps/web/src";

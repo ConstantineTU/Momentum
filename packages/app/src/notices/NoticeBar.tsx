@@ -50,7 +50,7 @@ export function NoticeBar({
   notice,
   className,
 }: {
-  /** Comes after what the stores have to say. */
+  /** Comes after what the stores have to say, and draws its own frame. */
   readonly notice?: ReactNode;
   readonly className?: string;
 }) {
@@ -62,7 +62,6 @@ export function NoticeBar({
     ...aboutSettings,
     ...aboutLocalData,
     isOutdated && translate("notices.outdatedFiles"),
-    notice,
   ].filter(Boolean);
 
   // The region stays when it is empty, so that screen readers announce what
@@ -76,6 +75,8 @@ export function NoticeBar({
           ))}
         </ul>
       )}
+      {/* It may draw nothing, as once it has been closed. */}
+      {notice}
     </div>
   );
 }

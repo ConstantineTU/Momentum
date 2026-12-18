@@ -6,10 +6,7 @@ import { vi } from "vitest";
  * new size for content.
  */
 export function fakePhotos(space: StorageEstimate = {}): void {
-  Object.defineProperty(navigator, "storage", {
-    configurable: true,
-    value: { estimate: async () => space },
-  });
+  fakeSpace(space);
   vi.stubGlobal("createImageBitmap", async (source: Blob) => {
     const size = /^(\d+)x(\d+)$/.exec(await source.text());
     if (!size) throw new DOMException("Not a photo", "InvalidStateError");
@@ -30,6 +27,14 @@ export function fakePhotos(space: StorageEstimate = {}): void {
     this: HTMLCanvasElement,
   ) {
     return `data:,${this.width}x${this.height}`;
+  });
+}
+
+/** happy-dom knows of no storage space. */
+export function fakeSpace(space: StorageEstimate = {}): void {
+  Object.defineProperty(navigator, "storage", {
+    configurable: true,
+    value: { estimate: async () => space },
   });
 }
 

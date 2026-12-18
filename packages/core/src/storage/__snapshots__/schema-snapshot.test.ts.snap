@@ -28,6 +28,45 @@ exports[`bookmarks/ keeps its stored format > schema 1 1`] = `
 }
 `;
 
+exports[`demo/note-closed keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "boolean",
+}
+`;
+
+exports[`player/position keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "minimum": 0,
+  "type": "number",
+}
+`;
+
+exports[`player/track keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "maxLength": 100,
+      "type": "string",
+    },
+    {
+      "type": "null",
+    },
+  ],
+}
+`;
+
+exports[`player/volume keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "maximum": 1,
+  "minimum": 0,
+  "type": "number",
+}
+`;
+
 exports[`settings/background-source keeps its stored format > schema 1 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",

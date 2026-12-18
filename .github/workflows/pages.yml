@@ -52,7 +52,8 @@ jobs:
         id: feed
         continue-on-error: true
         run: npm run feed:build -- --out feed --contact "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-      - run: node scripts/assemble-site.mjs --old version-2021 --feed feed/feed.json --out site
+      - run: npm run build --workspace @momentum/web
+      - run: node scripts/assemble-site.mjs --demo apps/web/dist --old version-2021 --feed feed/feed.json --out site
       - if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
