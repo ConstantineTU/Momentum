@@ -107,15 +107,22 @@ test("a refused write is named until the next one succeeds", async () => {
   expect(messages()).toEqual([]);
 });
 
-test("the notice of the page comes last", async () => {
+test("the notice of the page comes last, in a frame of its own", async () => {
   await renderInApp(<NoticeBar notice={<b>This is a demo</b>} />, {
     stored: newerLanguage,
   });
 
-  expect(messages()).toEqual([
-    english.notices.readOnly.settings,
-    "This is a demo",
-  ]);
+  expect(messages()).toEqual([english.notices.readOnly.settings]);
+  expect(screen.getByRole("status").textContent).toBe(
+    `${english.notices.readOnly.settings}This is a demo`,
+  );
+});
+
+test("a notice of the page that draws nothing leaves the bar empty", async () => {
+  const Closed = () => null;
+  await renderInApp(<NoticeBar notice={<Closed />} />);
+
+  expect(screen.getByRole("status").innerHTML).toBe("");
 });
 
 test("the data of this device has notices of its own, after the settings", async () => {

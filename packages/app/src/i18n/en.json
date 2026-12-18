@@ -190,6 +190,11 @@
     "widgets": "visible widgets",
     "todos": "tasks",
     "bookmarks": "bookmarks",
-    "player": "music player"
+    "player": "music player",
+    "demo": "note of the demo"
+  },
+  "demo": {
+    "note": "This is a demo. What you add stays in this browser and goes nowhere else.",
+    "close": "Close the note"
   }
 }

@@ -34,6 +34,7 @@ export { pickQuote } from "./quotes/quotes.ts";
 export { byAge, type WithId } from "./storage/by-age.ts";
 export { localRecords } from "./storage/local-records.ts";
 export { formatPlayTime, playerRecords } from "./player/player.ts";
+export { demoNoteClosed } from "./demo/demo-note.ts";
 export {
   type Locale,
   localeSchema,

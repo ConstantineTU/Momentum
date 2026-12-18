@@ -42,10 +42,13 @@ beforeEach(async () => {
   git("commit", "--quiet", "--message", "Build");
   commit = git("rev-parse", "HEAD");
   await put("feed/feed.json", '{"version":1}');
+  await put("demo/index.html", "The demo");
+  await put("demo/assets/app.js", "start()");
 });
 
 const assemble = () =>
   assembleSite({
+    demo: inFolder("demo"),
     oldSite: inFolder("old"),
     commit,
     feed: inFolder("feed", "feed.json"),
@@ -59,16 +62,19 @@ const siteFiles = async () =>
     .map((path) => path.replaceAll("\\", "/"))
     .sort();
 
-test("the version of 2021 is at the root, without its songs, and the feed is beside it", async () => {
+test("the demo is at the root, the version of 2021 under /2021/ without its songs, and the feed beside them", async () => {
   expect(await assemble()).toEqual({ hasFeed: true });
 
   expect(await siteFiles()).toEqual([
+    "2021/index.html",
+    "2021/js/app.min.js",
+    "assets/app.js",
     "feed/v1/feed.json",
     "index.html",
-    "js/app.min.js",
   ]);
   const read = (name: string) => readFile(inFolder("site", name), "utf8");
-  expect(await read("index.html")).toBe("The version of 2021");
+  expect(await read("index.html")).toBe("The demo");
+  expect(await read("2021/index.html")).toBe("The version of 2021");
   expect(await read("feed/v1/feed.json")).toBe('{"version":1}');
 });
 
@@ -76,6 +82,7 @@ test("a day without a feed has a site without one", async () => {
   await writeFile(inFolder("feed", "other.json"), "{}");
 
   const outcome = await assembleSite({
+    demo: inFolder("demo"),
     oldSite: inFolder("old"),
     commit,
     feed: inFolder("feed", "missing.json"),
@@ -83,7 +90,25 @@ test("a day without a feed has a site without one", async () => {
   });
 
   expect(outcome).toEqual({ hasFeed: false });
-  expect(await siteFiles()).toEqual(["index.html", "js/app.min.js"]);
+  expect(await siteFiles()).toEqual([
+    "2021/index.html",
+    "2021/js/app.min.js",
+    "assets/app.js",
+    "index.html",
+  ]);
+});
+
+test("there is no site without a built demo", async () => {
+  const outcome = assembleSite({
+    demo: inFolder("missing"),
+    oldSite: inFolder("old"),
+    commit,
+    feed: inFolder("feed", "feed.json"),
+    out: inFolder("site"),
+  });
+
+  await expect(outcome).rejects.toThrow(/demo/);
+  expect(existsSync(inFolder("site"))).toBe(false);
 });
 
 describe("there is no site when the version of 2021", () => {
@@ -92,6 +117,22 @@ describe("there is no site when the version of 2021", () => {
     git("commit", "--quiet", "--all", "--message", "Change");
 
     await expect(assemble()).rejects.toThrow(commit);
+    expect(existsSync(inFolder("site"))).toBe(false);
+  });
+
+  test("asks for the root, which it would not find under /2021/", async () => {
+    await put("old/index.html", '<script src="/js/app.min.js"></script>');
+    git("commit", "--quiet", "--all", "--message", "Absolute");
+
+    const outcome = assembleSite({
+      demo: inFolder("demo"),
+      oldSite: inFolder("old"),
+      commit: git("rev-parse", "HEAD"),
+      feed: inFolder("feed", "feed.json"),
+      out: inFolder("site"),
+    });
+
+    await expect(outcome).rejects.toThrow("/js/app.min.js");
     expect(existsSync(inFolder("site"))).toBe(false);
   });
 
