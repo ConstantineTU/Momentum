@@ -4,6 +4,7 @@ import {
   credit,
   expectPhotoOfThePackage,
   goOnToTheFeed,
+  shownPicture,
   surfacesOver,
 } from "../support/background.ts";
 import { extensionUrl, test } from "../support/extension-test.ts";
@@ -24,15 +25,18 @@ test("a photo of the package stands in for pictures that do not come", async ({
     return route.abort();
   });
 
+  // Three photos of the package for the morning have the same credit.
+  await context.clock.setFixedTime(new Date(2026, 11, 17, 8, 0));
+
   // In a tab of its own, because the browser reports the failures as errors.
   const nextTab = await context.newPage();
   await nextTab.goto(extensionUrl);
 
   await expectPhotoOfThePackage(nextTab);
   expect(new Set(asked).size).toBe(2);
-  const before = await credit(nextTab).textContent();
+  const before = await shownPicture(nextTab);
   await nextTab.getByRole("button", { name: "Next photo" }).click();
-  await expect(credit(nextTab)).not.toHaveText(before!);
+  await expect.poll(() => shownPicture(nextTab)).not.toBe(before);
   await expectPhotoOfThePackage(nextTab);
 });
 
