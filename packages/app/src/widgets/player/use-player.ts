@@ -1,5 +1,6 @@
 import { playerRecords } from "@momentum/core";
 import {
+  type SyntheticEvent,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -16,8 +17,9 @@ import type { Track } from "./tracks.ts";
 
 /** The playing tab keeps its place in the track at most this often. */
 const keepEvery = 5000;
-/** For a player that has been turned down to nothing and back up. */
 const volumeAfterSilence = 0.3;
+
+type AudioEvent = SyntheticEvent<HTMLAudioElement>;
 
 /** What the audio element knows about the track it has loaded. */
 interface Progress {
@@ -31,31 +33,6 @@ interface Failure {
   readonly title: string;
   /** False once every track has failed in a row. */
   readonly skipped: boolean;
-}
-
-/** Where the sound of the track is. A track of the user is read when it comes. */
-function useAddress(track: Track): string | null {
-  const store = useFiles();
-  const [own, setOwn] = useState<{ id: string; url: string } | null>(null);
-
-  useEffect(() => {
-    if (track.url) return;
-    let address: string | null = null;
-    let current = true;
-    void store
-      .read(track.id)
-      .catch(() => null)
-      .then((content) => {
-        if (!current || !content) return;
-        address = URL.createObjectURL(content);
-        setOwn({ id: track.id, url: address });
-      });
-    return () => {
-      current = false;
-      if (address) URL.revokeObjectURL(address);
-    };
-  }, [store, track.id, track.url]);
-  return track.url ?? (own?.id === track.id ? own.url : null);
 }
 
 /**
@@ -81,7 +58,10 @@ export function usePlayer(tracks: readonly Track[]) {
   const index = Math.max(0, found);
   const track = tracks[index]!;
   const keptPosition = found >= 0 && currentId === savedId ? savedPosition : 0;
-  const address = useAddress(track);
+  /** Grows with each wish for sound, so that a track that failed is read again. */
+  const [asked, setAsked] = useState(0);
+  const [own, setOwn] = useState<{ id: string; url: string } | null>(null);
+  const address = track.url ?? (own?.id === track.id ? own.url : null);
 
   const [progress, setProgress] = useState<Progress | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -100,22 +80,36 @@ export function usePlayer(tracks: readonly Track[]) {
   /** Set by music in another tab, which keeps the place from then on. */
   const stoppedElsewhere = useRef(false);
 
+  /** While music plays, the device keeps what plays, also over a choice made in another tab. */
   const keepPosition = (element: HTMLAudioElement) => {
     lastKept.current = Date.now();
+    if (savedId !== track.id) {
+      void localData.save(playerRecords.track, track.id);
+    }
     void localData.save(playerRecords.position, element.currentTime);
   };
 
-  const measure = (element: HTMLAudioElement) =>
-    setProgress({
+  const measure = (element: HTMLAudioElement) => {
+    const next: Progress = {
       trackId: track.id,
       time: element.currentTime,
       duration: Number.isFinite(element.duration) ? element.duration : null,
-    });
+    };
+    // The card shows whole seconds, so a smaller step changes nothing.
+    setProgress((previous) =>
+      previous?.trackId === next.trackId &&
+      previous.duration === next.duration &&
+      Math.floor(previous.time) === Math.floor(next.time)
+        ? previous
+        : next,
+    );
+  };
 
   const play = () => {
     // It plays as soon as the browser has read it.
     if (!address) {
       goOn.current = true;
+      setAsked((count) => count + 1);
       return;
     }
     const element = audio.current!;
@@ -135,9 +129,19 @@ export function usePlayer(tracks: readonly Track[]) {
       return;
     }
     goOn.current = keepPlaying;
+    if (keepPlaying) setAsked((count) => count + 1);
     setCurrentId(chosen.id);
     void localData.save(playerRecords.track, chosen.id);
     void localData.save(playerRecords.position, 0);
+  };
+
+  /** The track cannot be played: the next one plays, until every one failed. */
+  const fail = () => {
+    setPlayingId(null);
+    failures.current += 1;
+    const skipped = failures.current < tracks.length;
+    setFailure({ title: track.title, skipped });
+    if (skipped) choose(index + 1, true);
   };
 
   /** Whatever the user does next deserves a fresh round of tries. */
@@ -145,6 +149,32 @@ export function usePlayer(tracks: readonly Track[]) {
     failures.current = 0;
     setFailure(null);
   };
+
+  // A track of the user is read once sound is wanted: it may take tens of
+  // megabytes. One that cannot be read fails like one that cannot be played.
+  const giveUp = useEffectEvent(fail);
+  useEffect(() => {
+    if (track.url || asked === 0) return;
+    let url: string | null = null;
+    let current = true;
+    void store
+      .read(track.id)
+      .catch(() => null)
+      .then((content) => {
+        if (!current) return;
+        if (!content) return giveUp();
+        url = URL.createObjectURL(content);
+        setOwn({ id: track.id, url });
+      });
+    return () => {
+      current = false;
+      if (!url) return;
+      URL.revokeObjectURL(url);
+      // A revoked address must not come back with its track.
+      const revoked = url;
+      setOwn((known) => (known?.url === revoked ? null : known));
+    };
+  }, [store, track.id, track.url, asked]);
 
   // A new track has its address now.
   const startChosenTrack = useEffectEvent(() => {
@@ -198,16 +228,12 @@ export function usePlayer(tracks: readonly Track[]) {
         void localData.save(playerRecords.track, track.id);
       }
     },
-    onPause: ({ currentTarget }: { currentTarget: HTMLAudioElement }) => {
+    onPause: ({ currentTarget }: AudioEvent) => {
       setPlayingId(null);
       if (!stoppedElsewhere.current) keepPosition(currentTarget);
       stoppedElsewhere.current = false;
     },
-    onLoadedMetadata: ({
-      currentTarget,
-    }: {
-      currentTarget: HTMLAudioElement;
-    }) => {
+    onLoadedMetadata: ({ currentTarget }: AudioEvent) => {
       failures.current = 0;
       const start = startAt.current;
       startAt.current = 0;
@@ -216,20 +242,14 @@ export function usePlayer(tracks: readonly Track[]) {
       }
       measure(currentTarget);
     },
-    onTimeUpdate: ({ currentTarget }: { currentTarget: HTMLAudioElement }) => {
+    onTimeUpdate: ({ currentTarget }: AudioEvent) => {
       measure(currentTarget);
       if (!currentTarget.paused && Date.now() - lastKept.current >= keepEvery) {
         keepPosition(currentTarget);
       }
     },
     onEnded: () => choose(index + 1, true),
-    onError: () => {
-      setPlayingId(null);
-      failures.current += 1;
-      const skipped = failures.current < tracks.length;
-      setFailure({ title: track.title, skipped });
-      if (skipped) choose(index + 1, true);
-    },
+    onError: fail,
   };
 
   const shownVolume = muted ? 0 : (liveVolume ?? volume);

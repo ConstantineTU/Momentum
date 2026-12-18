@@ -67,20 +67,23 @@ export function useFileState(): FileStoreState {
   return useSyncExternalStore(files.subscribe, files.getState);
 }
 
+function useRecordValue<Data>(
+  store: RecordStore,
+  record: SingleRecord<Data>,
+): Data {
+  return useSyncExternalStore(store.subscribe, () =>
+    recordValue(store.getState(), record),
+  );
+}
+
 /** The current value of a setting, also when another tab changes it. */
 export function useSetting<Data>(record: SingleRecord<Data>): Data {
-  const settings = useSettings();
-  return useSyncExternalStore(settings.subscribe, () =>
-    recordValue(settings.getState(), record),
-  );
+  return useRecordValue(useSettings(), record);
 }
 
 /** A record of this device, also when another tab changes it. */
 export function useLocalValue<Data>(record: SingleRecord<Data>): Data {
-  const localData = useLocalData();
-  return useSyncExternalStore(localData.subscribe, () =>
-    recordValue(localData.getState(), record),
-  );
+  return useRecordValue(useLocalData(), record);
 }
 
 /** The items of a collection by ID, also when another tab changes them. */

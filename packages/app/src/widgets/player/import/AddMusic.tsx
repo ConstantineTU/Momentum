@@ -1,6 +1,7 @@
 import { ListPlusIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FileInput } from "../../../components/FileInput.tsx";
 import { StorageUnavailableNotice } from "../../../notices/StorageUnavailableNotice.tsx";
 import { maxFileMegabytes } from "../../../platform/own-files.ts";
 import { receivePageDrops } from "../../../platform/page-drop-guard.ts";
@@ -38,18 +39,10 @@ export function AddMusic() {
         <ListPlusIcon aria-hidden="true" className="size-4" />
         {translate(underWay > 0 ? "player.adding" : "player.add")}
         <span className="sr-only">{hint}</span>
-        {/* Lies over the whole label, so that files can be dropped on it. */}
-        <input
-          type="file"
-          multiple
+        <FileInput
           accept="audio/*"
-          aria-busy={underWay > 0}
-          className="absolute inset-0 cursor-pointer rounded-md text-transparent file:hidden"
-          onChange={({ currentTarget }) => {
-            void add([...currentTarget.files!]);
-            // The same file can be chosen again.
-            currentTarget.value = "";
-          }}
+          busy={underWay > 0}
+          onFiles={(files) => void add(files)}
         />
       </label>
       <p role="status" className="text-xs empty:hidden">

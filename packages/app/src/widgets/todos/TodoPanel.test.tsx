@@ -186,7 +186,7 @@ describe("the second click of a double click", () => {
   const deleteButton = (text: string) =>
     screen.getByRole("button", { name: `Delete: ${text}` });
 
-  test("deletes nothing, and those after it do", async () => {
+  test("deletes nothing, nor does a third one, and a new click does", async () => {
     await renderInApp(<TodoPanel />, {
       storedLocally: storedTodos(
         { text: "Buy milk" },
@@ -197,9 +197,10 @@ describe("the second click of a double click", () => {
 
     await click(deleteButton("Buy milk"), 1);
     await click(deleteButton("Call home"), 2);
+    await click(deleteButton("Call home"), 3);
     expect(shownTodos()).toEqual(["Call home", "Read"]);
 
-    await click(deleteButton("Call home"), 3);
+    await click(deleteButton("Call home"), 1);
     expect(shownTodos()).toEqual(["Read"]);
   });
 

@@ -14,7 +14,7 @@ The 2021 version took photos from Unsplash and Flickr with keys written into its
 - **A way back for every picture.** A picture that has not arrived within 4 seconds gives way to the next photo of the same time of day, and then to one of the four photos of that time that come with the package.
 - **The user's own photos** are copied into IndexedDB, made smaller than 2 560 px on the long side when they are larger, and do not depend on the time of day.
 - **Photos by tags** come from Openverse, which has no key and answers 10 searches a day from one address. Tags are searched only when the field is left and only by a visible tab, an answer is kept for a day, and photographs are searched first because their tags are exact. The settings and this README say that Openverse does not endorse or certify Momentum, as its terms ask.
-- **Publishing.** The site is built with a read-only token and deployed by a job that runs none of our code, only from `main`. The `gh-pages` branch is only read: the 2021 version is copied from it into `/2021/`, without its five copyrighted songs.
+- **Publishing.** The site is built with a read-only token and deployed by a job that runs none of our code, only from `main`. The `gh-pages` branch is only read: the 2021 version is copied from it into `/2021/`, without its five copyrighted songs and its Monotype font.
 
 ## Consequences
 

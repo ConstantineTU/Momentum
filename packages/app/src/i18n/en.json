@@ -194,7 +194,7 @@
     "demo": "note of the demo"
   },
   "demo": {
-    "note": "This is a demo. What you add stays in this browser and goes nowhere else.",
+    "note": "This is a demo. What you add is kept only in this browser.",
     "close": "Close the note"
   }
 }

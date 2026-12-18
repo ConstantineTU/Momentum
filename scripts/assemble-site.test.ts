@@ -37,6 +37,7 @@ beforeEach(async () => {
   await put("old/js/app.min.js", "play()");
   await put("old/assets/sounds/Redial.mp3", "a song");
   await put("old/assets/sounds/LOUD.MP3", "another song");
+  await put("old/assets/fonts/Arial-MT.woff", "a font of Monotype");
   git("init", "--quiet");
   git("add", ".");
   git("commit", "--quiet", "--message", "Build");

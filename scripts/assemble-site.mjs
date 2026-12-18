@@ -33,9 +33,13 @@ async function checkRelativePaths(folder) {
   }
 }
 
-// The songs of 2021 are not free to publish, so its player stays silent.
+// The songs and one font of 2021 are not free to publish, so its player stays
+// silent and some of its text takes another font.
+const notFree = new Set(["arial-mt.woff"]);
 const isPublic = (path) =>
-  basename(path) !== ".git" && extname(path).toLowerCase() !== ".mp3";
+  basename(path) !== ".git" &&
+  extname(path).toLowerCase() !== ".mp3" &&
+  !notFree.has(basename(path).toLowerCase());
 
 /** Makes the folder `out`, which must not be there yet. */
 export async function assembleSite({ demo, oldSite, commit, feed, out }) {

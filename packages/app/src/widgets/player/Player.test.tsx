@@ -4,7 +4,14 @@ import {
   widgetVisibility,
 } from "@momentum/core";
 import { createMemoryStorage } from "@momentum/core/testing";
-import { act, cleanup, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import english from "../../i18n/en.json" with { type: "json" };
@@ -403,4 +410,96 @@ test("where the browser keeps no files, the player says so", async () => {
   await renderInApp(<Player />, { files: createTestFiles("temporary") });
 
   expect(screen.getByText(english.notices.temporaryFiles)).toBeTruthy();
+});
+
+test("a track of the user plays again after a bundled one", async () => {
+  // A revoked address cannot be played any more.
+  const revoked = new Set<string>();
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(
+    (address) => void revoked.add(address),
+  );
+  fakeMedia({ broken: revoked });
+  const files = await filesWithTracks("Morning.mp3");
+  await renderInApp(<Player />, { files });
+  await screen.findByText("Morning");
+
+  await user.click(button(words.play));
+  await user.click(button(words.next));
+  expect(audio().getAttribute("src")).toBe(first.url!);
+  await user.click(button(words.previous));
+
+  await waitFor(() => expect(audio().getAttribute("src")).toMatch(/^blob:/));
+  expect(revoked.has(audio().getAttribute("src")!)).toBe(false);
+  expect(audio().paused).toBe(false);
+  expect(
+    screen.queryByText(words.skipped.replace("{{title}}", "Morning")),
+  ).toBeNull();
+});
+
+test("a track of the user that cannot be read gives way to the next one", async () => {
+  fakeMedia();
+  const files = await filesWithTracks("Morning.mp3");
+  vi.spyOn(files, "read").mockResolvedValue(null);
+  await renderInApp(<Player />, { files });
+  await screen.findByText("Morning");
+
+  await user.click(button(words.play));
+
+  expect(
+    await screen.findByText(words.skipped.replace("{{title}}", "Morning")),
+  ).toBeTruthy();
+  expect(audio().getAttribute("src")).toBe(first.url!);
+  expect(audio().paused).toBe(false);
+});
+
+test("a triple click on a delete button deletes one track", async () => {
+  fakeMedia();
+  const files = await filesWithTracks("Morning.mp3", "Noon.mp3", "Evening.mp3");
+  await renderInApp(<Player />, { files });
+  await screen.findByText("Morning");
+  await user.click(button(words.playlist));
+  // Each click lands on whatever delete button is first by then.
+  const clickFirstDelete = (detail: number) =>
+    act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: /^Delete/ })[0]!, {
+        detail,
+      });
+    });
+
+  await clickFirstDelete(1);
+  await screen.findByRole("button", { name: "Delete: Noon" });
+  await clickFirstDelete(2);
+  await clickFirstDelete(3);
+
+  expect((await files.list()).map(({ name }) => name)).toEqual([
+    "Noon.mp3",
+    "Evening.mp3",
+  ]);
+});
+
+test("while one tab plays, the device keeps its track and place over a choice in another", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const media = fakeMedia();
+  const storage = createMemoryStorage();
+  const openTab = createTestTabs();
+  await renderInApp(<Player />, { storage, channel: openTab() });
+  await renderInApp(<Player />, { storage, channel: openTab() });
+  const [tabA, tabB] = screen.getAllByRole("region", { name: "Music" }) as [
+    HTMLElement,
+    HTMLElement,
+  ];
+
+  await user.click(within(tabA).getByRole("button", { name: words.play }));
+  await user.click(within(tabB).getByRole("button", { name: words.next }));
+  vi.advanceTimersByTime(5000);
+  act(() => media.advance(audioOf(tabA), 5));
+
+  expect(await kept(storage, playerRecords.track)).toBe(first.id);
+  expect(await kept(storage, playerRecords.position)).toBe(5);
+  expect(within(tabB).getByText(second.title)).toBeTruthy();
+  expect(within(tabB).getByText("0:00")).toBeTruthy();
+  await user.click(within(tabB).getByRole("button", { name: words.play }));
+  expect(audioOf(tabB).currentTime).toBe(0);
+  expect(audioOf(tabA).paused).toBe(true);
+  expect(await kept(storage, playerRecords.track)).toBe(second.id);
 });
