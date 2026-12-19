@@ -21,6 +21,14 @@ const widget = (name: string): SingleRecord<boolean> =>
 export const localeSchema = z.enum(["en", "ru"]);
 export type Locale = z.infer<typeof localeSchema>;
 
+/**
+ * The look of the page: the new one, or that of the 2021 version. In this
+ * order, which the enum loses: an object puts the key "2021" first.
+ */
+export const looks = ["new", "2021"] as const;
+export type Look = (typeof looks)[number];
+const lookSchema = z.enum(looks);
+
 export const maxNameLength = 40;
 /** Openverse takes no more. */
 export const maxTagsLength = 200;
@@ -37,6 +45,7 @@ export type Place = z.infer<typeof placeSchema>;
 // allows for one.
 export const settings = {
   language: setting("language", localeSchema, "en"),
+  look: setting("look", lookSchema, "new"),
   backgroundSource: setting(
     "background-source",
     z.enum(["feed", "own-photos", "openverse"]),

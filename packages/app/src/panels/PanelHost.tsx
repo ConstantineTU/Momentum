@@ -17,6 +17,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
+import { retroIconButton } from "../components/retro.ts";
 import { NoticeBar } from "../notices/NoticeBar.tsx";
 
 type OpenPanel = string | null;
@@ -36,12 +37,14 @@ export function Panel({
   title,
   side,
   icon,
+  triggerClassName = "",
   children,
 }: {
   readonly title: string;
   readonly side: ComponentProps<typeof SheetContent>["side"];
   /** Replaces the title on the button, which keeps it as its name. */
   readonly icon?: ReactNode;
+  readonly triggerClassName?: string;
   readonly children?: ReactNode;
 }) {
   const panelId = useId();
@@ -60,7 +63,7 @@ export function Panel({
           aria-label={title}
           // Above the dimmed page and below the open panel, so that one click
           // goes from panel to panel.
-          className="pointer-events-auto relative z-45"
+          className={`pointer-events-auto relative z-45 ${icon ? retroIconButton : ""} ${triggerClassName}`}
         >
           {icon ?? title}
         </Button>

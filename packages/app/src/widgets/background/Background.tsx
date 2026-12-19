@@ -2,6 +2,7 @@ import { Button } from "@momentum/ui";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { retroIcon, retroIconButton } from "../../components/retro.ts";
 import { Attribution } from "./Attribution.tsx";
 import { useBackground } from "./use-background.ts";
 
@@ -24,7 +25,7 @@ export function Background() {
             key={name}
             variant="scrim"
             size="icon"
-            className={`aria-disabled:opacity-50 roomy:fixed roomy:top-1/2 roomy:-translate-y-1/2 ${side}`}
+            className={`aria-disabled:opacity-50 roomy:fixed roomy:top-1/2 roomy:-translate-y-1/2 ${side} ${retroIconButton}`}
             aria-label={translate(`background.${name}`)}
             aria-busy={loading}
             // Not the disabled attribute, which would take the focus away.
@@ -33,7 +34,7 @@ export function Background() {
               if (!loading) turn(step);
             }}
           >
-            <Icon />
+            <Icon className={retroIcon} />
           </Button>
         ))}
         {shown && <Attribution {...shown} />}

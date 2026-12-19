@@ -9,6 +9,7 @@
     "main": "Main",
     "images": "Background",
     "language": "Language",
+    "look": "Look",
     "show": "Show on the page"
   },
   "images": {
@@ -43,6 +44,10 @@
     "tomorrow": "tomorrow at about {{time}}",
     "about": "The search is made using Openverse. Openverse does not endorse or certify Momentum.",
     "found": "Photos found: {{count}}"
+  },
+  "looks": {
+    "new": "New",
+    "2021": "2021"
   },
   "languages": {
     "en": "English",
@@ -186,6 +191,7 @@
   },
   "data": {
     "language": "language",
+    "look": "look of the page",
     "background-source": "background source",
     "openverse-tags": "photo tags",
     "name": "your name",

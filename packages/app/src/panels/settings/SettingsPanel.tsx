@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { WidgetDefinition } from "../../widgets/registry.ts";
 import { ImagesSection } from "./ImagesSection.tsx";
 import { LanguageSection } from "./LanguageSection.tsx";
+import { LookSection } from "./LookSection.tsx";
 import { WidgetsSection } from "./WidgetsSection.tsx";
 
 export function SettingsPanel({
@@ -20,6 +21,7 @@ export function SettingsPanel({
       </TabsList>
       <TabsContent value="main" className="flex flex-col gap-6">
         <LanguageSection />
+        <LookSection />
         <WidgetsSection widgets={widgets} />
       </TabsContent>
       <TabsContent value="images" className="flex flex-col gap-6">

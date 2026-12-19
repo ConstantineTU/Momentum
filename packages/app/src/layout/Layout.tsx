@@ -1,15 +1,22 @@
+import { settings } from "@momentum/core";
 import { SettingsIcon } from "lucide-react";
+import { useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
+import { retroIcon } from "../components/retro.ts";
 import { NoticeBar } from "../notices/NoticeBar.tsx";
 import { Panel } from "../panels/PanelHost.tsx";
 import { SettingsPanel } from "../panels/settings/SettingsPanel.tsx";
-import { useShell } from "../platform/PlatformProvider.tsx";
+import { useSetting, useShell } from "../platform/PlatformProvider.tsx";
 import { Background } from "../widgets/background/Background.tsx";
 import { LinksPanel } from "../widgets/bookmarks/LinksPanel.tsx";
 import type { WidgetDefinition } from "../widgets/registry.ts";
 import { Credits } from "./Credits.tsx";
 import { WidgetArea } from "./WidgetArea.tsx";
+
+/** 2021: a dark tab under the top of the page, dim until hovered or open. */
+const linksTabInRetro =
+  "retro:h-auto retro:rounded-[1.25rem] retro:bg-popover retro:px-3 retro:py-2.5 retro:text-[1.375rem] retro:font-normal retro:opacity-70 retro:hover:opacity-100 retro:aria-expanded:opacity-100 retro:sm:h-auto";
 
 /** The regions stand where they stood in the 2021 version. */
 export function Layout({
@@ -19,6 +26,7 @@ export function Layout({
 }) {
   const [translate] = useTranslation();
   const { notice } = useShell();
+  useLookOnPage();
 
   return (
     // Equal rows above and below keep the clock in the middle, whatever the
@@ -32,7 +40,11 @@ export function Layout({
             place="header-start"
             className="sm:justify-self-start"
           />
-          <Panel title={translate("panels.links")} side="top">
+          <Panel
+            title={translate("panels.links")}
+            side="top"
+            triggerClassName={linksTabInRetro}
+          >
             <LinksPanel />
           </Panel>
           <WidgetArea
@@ -59,7 +71,7 @@ export function Layout({
           <Panel
             title={translate("panels.settings")}
             side="left"
-            icon={<SettingsIcon />}
+            icon={<SettingsIcon className={retroIcon} />}
           >
             <SettingsPanel widgets={widgets} />
           </Panel>
@@ -80,4 +92,19 @@ export function Layout({
       </footer>
     </div>
   );
+}
+
+/**
+ * Marks the page with the look of the settings before it is painted. The page,
+ * not this layout, because panels open outside it.
+ */
+function useLookOnPage() {
+  const look = useSetting(settings.look);
+  useLayoutEffect(() => {
+    const page = document.documentElement;
+    page.dataset.look = look;
+    return () => {
+      delete page.dataset.look;
+    };
+  }, [look]);
 }

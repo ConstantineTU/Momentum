@@ -38,6 +38,8 @@ export { demoNoteClosed } from "./demo/demo-note.ts";
 export {
   type Locale,
   localeSchema,
+  type Look,
+  looks,
   maxNameLength,
   maxTagsLength,
   type Place,

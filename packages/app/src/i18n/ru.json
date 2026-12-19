@@ -9,6 +9,7 @@
     "main": "Основное",
     "images": "Фон",
     "language": "Язык",
+    "look": "Вид",
     "show": "Показывать на странице"
   },
   "images": {
@@ -43,6 +44,10 @@
     "tomorrow": "завтра около {{time}}",
     "about": "Поиск работает через Openverse. Openverse не одобряет и не сертифицирует Momentum.",
     "found": "Найдено фото: {{count}}"
+  },
+  "looks": {
+    "new": "Новый",
+    "2021": "2021"
   },
   "languages": {
     "en": "English",
@@ -194,6 +199,7 @@
   },
   "data": {
     "language": "язык",
+    "look": "вид страницы",
     "background-source": "источник фона",
     "openverse-tags": "теги фото",
     "name": "ваше имя",

@@ -3,6 +3,7 @@ import { Button } from "@momentum/ui";
 import { RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { retroIcon, retroIconButton } from "../../components/retro.ts";
 import { useLocale } from "../../i18n/use-locale.ts";
 import { useTyping } from "./use-typing.ts";
 
@@ -20,9 +21,10 @@ function QuoteInLanguage({ locale }: { readonly locale: Locale }) {
   const typing = typed < text.length;
 
   return (
-    <figure className="mx-auto flex scrim w-fit max-w-2xl items-center gap-3 rounded-xl py-3 pr-3 pl-6">
+    // 2021: bold, with the button above the quote.
+    <figure className="mx-auto flex scrim w-fit max-w-2xl items-center gap-3 rounded-xl py-3 pr-3 pl-6 retro:flex-col-reverse retro:gap-2.5 retro:p-0">
       <div className="text-center">
-        <blockquote className="sm:text-lg">
+        <blockquote className="sm:text-lg retro:text-base retro:font-bold retro:sm:text-lg retro:md:text-xl">
           {/* The whole text at once for screen readers, and letter by letter
               for the eyes. */}
           <span className="sr-only">{text}</span>
@@ -33,7 +35,7 @@ function QuoteInLanguage({ locale }: { readonly locale: Locale }) {
           </span>
         </blockquote>
         <figcaption
-          className={`mt-1 text-sm text-muted-foreground transition-opacity duration-500 ${typing ? "opacity-0" : ""}`}
+          className={`mt-1 text-sm text-muted-foreground transition-opacity duration-500 retro:text-base retro:font-bold retro:text-foreground retro:sm:text-lg retro:md:text-xl ${typing ? "opacity-0" : ""}`}
         >
           {current.author}
         </figcaption>
@@ -41,7 +43,7 @@ function QuoteInLanguage({ locale }: { readonly locale: Locale }) {
       <Button
         variant="ghost"
         size="icon"
-        className="aria-disabled:opacity-50"
+        className={`aria-disabled:opacity-50 ${retroIconButton}`}
         aria-label={translate("quote.next")}
         // Not the disabled attribute, which would take the focus away.
         aria-disabled={typing}
@@ -49,7 +51,7 @@ function QuoteInLanguage({ locale }: { readonly locale: Locale }) {
           if (!typing) setCurrent(pickQuote(locale, current));
         }}
       >
-        <RefreshCwIcon />
+        <RefreshCwIcon className={retroIcon} />
       </Button>
     </figure>
   );

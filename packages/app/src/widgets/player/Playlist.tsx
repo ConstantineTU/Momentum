@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { DeleteButton } from "../../components/DeleteButton.tsx";
 import { ExternalLink } from "../../components/ExternalLink.tsx";
 import { ignoreSecondClick } from "../../components/ignore-second-click.ts";
+import { retroIcon, retroIconButton } from "../../components/retro.ts";
 import { formatSize } from "../../i18n/format-size.ts";
 import { useLocale } from "../../i18n/use-locale.ts";
 import { maxFileMegabytes } from "../../platform/own-files.ts";
@@ -25,9 +26,10 @@ export function Playlist({ player }: { readonly player: PlayerControls }) {
         <Button
           variant="ghost"
           size="icon"
+          className={retroIconButton}
           aria-label={translate("player.playlist")}
         >
-          <ListMusicIcon />
+          <ListMusicIcon className={retroIcon} />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 p-1">

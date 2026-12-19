@@ -6,3 +6,26 @@
 @source ".";
 @source "../../ui/src";
 @source "../../../apps/web/src";
+
+/* The look of 2021, chosen in the settings, for what the tokens cannot change:
+   `retro:` styles an element only in that look. `:is()` keeps the weight of the
+   attribute, so these classes win over those of the new look. */
+@custom-variant retro (&:is([data-look="2021"] *));
+
+@layer base {
+  [data-look="2021"] body {
+    /* Oswald came in 200, 300 and 700 then, so plain text showed in 300. */
+    font-weight: 300;
+    text-shadow: var(--text-shadow);
+  }
+
+  /* The dark patches lie over the photo, which is at -10, and under the page. */
+  [data-look="2021"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -5;
+    pointer-events: none;
+    background-image: var(--vignette);
+  }
+}

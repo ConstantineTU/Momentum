@@ -35,10 +35,11 @@ export function CityPicker({ place }: { readonly place: Place }) {
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
-          className="-mx-2 -my-1 max-w-full self-start px-2 text-base sm:px-2"
+          // 2021: a field with a line under it, as wide as the widget.
+          className="-mx-2 -my-1 max-w-full self-start px-2 text-base sm:px-2 retro:mx-0 retro:justify-start retro:self-stretch retro:rounded-none retro:border-b retro:border-foreground retro:px-1 retro:text-xl retro:font-light retro:hover:bg-transparent retro:sm:px-1"
           aria-label={translate("weather.place", { name })}
         >
-          <MapPinIcon />
+          <MapPinIcon className="retro:hidden" />
           <span className="truncate">{name}</span>
         </Button>
       </PopoverTrigger>
