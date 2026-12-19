@@ -22,7 +22,7 @@ test("the forecast is for the place, with the wind in meters per second", async 
   const asked: string[] = [];
   const forecast = await fetchForecast(minsk, async (address) => {
     asked.push(address);
-    return { ok: true, json: async () => forecastAnswer };
+    return { ok: true, status: 200, json: async () => forecastAnswer };
   });
 
   expect(asked.map(decodeURIComponent)).toEqual([
@@ -43,7 +43,11 @@ test.each([
   { problem: "a refusal", accepted: false, body: forecastAnswer },
   { problem: "an answer without the weather", accepted: true, body: {} },
 ])("$problem is an error", async ({ accepted, body }) => {
-  const fetch = async () => ({ ok: accepted, json: async () => body });
+  const fetch = async () => ({
+    ok: accepted,
+    status: accepted ? 200 : 400,
+    json: async () => body,
+  });
 
   await expect(fetchForecast(minsk, fetch)).rejects.toThrow();
 });

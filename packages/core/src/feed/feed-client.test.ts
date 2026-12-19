@@ -38,7 +38,7 @@ async function cacheWith(checkedAt: number, feed: unknown = feedOf("old")) {
 const answering = (body: unknown) =>
   vi.fn(async (address: string) => {
     void address;
-    return { ok: true, json: async () => body };
+    return { ok: true, status: 200, json: async () => body };
   });
 const authorOf = (feed: Awaited<ReturnType<typeof readCachedFeed>>) =>
   feed?.photos.night[0]?.author.name;
@@ -84,6 +84,7 @@ describe("the last good feed stays", () => {
       problem: "a page about an error",
       fetch: vi.fn(async () => ({
         ok: false,
+        status: 500,
         json: () => Promise.reject(new SyntaxError("<!doctype")),
       })),
     },
@@ -101,7 +102,11 @@ describe("the last good feed stays", () => {
     const { local } = createMemoryStorage();
     const failure = async () => {
       await refreshFeed(local, answering(feedOf("new")), now);
-      return { ok: false, json: () => Promise.reject(new SyntaxError("<")) };
+      return {
+        ok: false,
+        status: 500,
+        json: () => Promise.reject(new SyntaxError("<")),
+      };
     };
 
     await refreshFeed(local, failure, now);
