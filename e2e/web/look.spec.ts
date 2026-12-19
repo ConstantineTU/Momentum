@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
 import { credit } from "../support/background.ts";
 import { test } from "../support/demo-test.ts";
@@ -47,6 +47,36 @@ test("the look of 2021 is accessible and fits the screen", async ({ page }) => {
   await page.reload();
   await expect(credit(page)).toBeVisible();
   expect(await look(page)).toBe("2021");
+
+  await expectAccessible(page);
+  const overflow = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    return scrollWidth - clientWidth;
+  });
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("the clear look keeps the new font, takes the backing away and fits", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Settings" }).click();
+
+  await page.getByRole("radio", { name: "Clear" }).check();
+  await page.keyboard.press("Escape");
+
+  await expect.poll(() => look(page)).toBe("clear");
+  expect(await style(page, "Music", "font-family")).toContain("Inter");
+  expect(await style(page, "Music", "background-color")).toBe(
+    "rgba(0, 0, 0, 0)",
+  );
+  const shadow = (field: Locator) =>
+    field.evaluate((element) => getComputedStyle(element).textShadow);
+  // Browsers take the shadow off fields; the name gets it back.
+  expect(
+    await shadow(page.getByRole("textbox", { name: "Your name" })),
+  ).not.toBe("none");
+  // A file field hides its own text, and a shadow would show it.
+  expect(await shadow(page.locator("input[type=file]").first())).toBe("none");
 
   await expectAccessible(page);
   const overflow = await page.evaluate(() => {

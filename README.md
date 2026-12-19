@@ -13,7 +13,7 @@ A new-tab dashboard for Chrome and Firefox: the time, a greeting, a quote, the w
 - Tasks, and bookmarks that show the icon of their site.
 - A landscape behind it all: a daily feed from Wikimedia Commons, your own photos, or photos that Openverse finds by your tags.
 - A music player with three free piano recordings and the music you add from your computer.
-- Settings for the language, for each widget and for the look: the new one, or that of 2021, with the widgets right on the photo in Oswald.
+- Settings for the language, for each widget and for the look: the new one, a clear one with the widgets right on the photo, or that of 2021 in Oswald.
 - Open tabs keep each other up to date, only one of them plays music, and everything works from the keyboard.
 
 ## Build it

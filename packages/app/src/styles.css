@@ -13,13 +13,31 @@
 @custom-variant retro (&:is([data-look="2021"] *));
 
 @layer base {
+  /* Widgets right on the photo: in the clear look and in that of 2021. */
+  [data-look="clear"] body,
   [data-look="2021"] body {
-    /* Oswald came in 200, 300 and 700 then, so plain text showed in 300. */
-    font-weight: 300;
     text-shadow: var(--text-shadow);
   }
 
+  /* Browsers take the shadow off fields and buttons, the name included. A file
+     field lies over its label with its own text hidden, so it stays without. */
+  :is([data-look="clear"], [data-look="2021"])
+    :is(input:not([type="file"]), button, textarea) {
+    text-shadow: inherit;
+  }
+
+  [data-look="clear"] svg,
+  [data-look="2021"] svg {
+    filter: var(--icon-shadow);
+  }
+
+  [data-look="2021"] body {
+    /* Oswald came in 200, 300 and 700 then, so plain text showed in 300. */
+    font-weight: 300;
+  }
+
   /* The dark patches lie over the photo, which is at -10, and under the page. */
+  [data-look="clear"] body::before,
   [data-look="2021"] body::before {
     content: "";
     position: fixed;
