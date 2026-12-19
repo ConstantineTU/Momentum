@@ -1,5 +1,6 @@
 /* The style layers of the kit, in the order they build on each other. */
 @import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource-variable/oswald/wght.css";
 @import "tw-animate-css";
 @import "./tokens.css";
 @import "./theme.css";

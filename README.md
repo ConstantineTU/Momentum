@@ -13,7 +13,8 @@ A new-tab dashboard for Chrome and Firefox: the time, a greeting, a quote, the w
 - Tasks, and bookmarks that show the icon of their site.
 - A landscape behind it all: a daily feed from Wikimedia Commons, your own photos, or photos that Openverse finds by your tags.
 - A music player with three free piano recordings and the music you add from your computer.
-- Settings for the language and for each widget. Open tabs keep each other up to date, only one of them plays music, and everything works from the keyboard.
+- Settings for the language, for each widget and for the look: the new one, or that of 2021, with the widgets right on the photo in Oswald.
+- Open tabs keep each other up to date, only one of them plays music, and everything works from the keyboard.
 
 ## Build it
 
@@ -88,5 +89,6 @@ Firefox adds an ID of the installation to the `Origin` header of every request t
 - **[Open-Meteo](https://open-meteo.com/)**, for the weather data (CC BY 4.0).
 - **[Meteocons](https://github.com/basmilius/meteocons)** by Bas Milius, for the weather icons (MIT).
 - **[Inter](https://rsms.me/inter/)** by Rasmus Andersson, for the font (SIL Open Font License).
+- **[Oswald](https://github.com/googlefonts/OswaldFont)** by the Oswald Project Authors, for the font of the look of 2021 (SIL Open Font License).
 - **Kimiko Ishizaka**, for the Aria of the Goldberg Variations and the Prelude in C major from the Well-Tempered Clavier, and **Teknopazzo**, for the Gymnopédie No. 1: recordings given to the public domain (CC0) and found on Wikimedia Commons.
 - The English quotes follow the collection of inspirational quotes by Kevin Kruse. The Russian ones were gathered for the 2021 version.

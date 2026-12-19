@@ -21,7 +21,7 @@ export function Weather() {
   return (
     <section
       aria-label={translate("widgets.weather")}
-      className="flex scrim flex-col gap-2 rounded-xl p-4 text-sm sm:w-72"
+      className="flex scrim flex-col gap-2 rounded-xl p-4 text-sm sm:w-72 retro:p-0 retro:text-base retro:sm:w-56"
     >
       <CityPicker place={place} />
       {/* Keeps the place of the forecast while it is on its way. */}
@@ -71,23 +71,28 @@ function Conditions({ forecast }: { readonly forecast: Forecast }) {
           <img
             src={new URL(`./icons/${icon}.svg`, import.meta.url).href}
             alt=""
-            className="-my-2 -mr-1 -ml-2 size-16 shrink-0"
+            className="-my-2 -mr-1 -ml-2 size-16 shrink-0 retro:size-12"
           />
         )}
-        <p className="text-3xl font-light">
+        {/* 2021: a small number next to a large icon. */}
+        <p className="text-3xl font-light retro:text-base">
           {format(temperature, { style: "unit", unit: "celsius" })}
         </p>
-        {isWeatherCode(code) && <p>{translate(`weather.codes.${code}`)}</p>}
+        {isWeatherCode(code) && (
+          <p className="retro:text-lg">{translate(`weather.codes.${code}`)}</p>
+        )}
       </div>
-      <dl className="flex flex-wrap gap-x-4 gap-y-1">
+      <dl className="flex flex-wrap gap-x-4 gap-y-1 retro:flex-col">
         <div className="flex gap-1">
-          <dt className="text-muted-foreground">{translate("weather.wind")}</dt>
+          <dt className="text-muted-foreground retro:text-foreground">
+            {translate("weather.wind")}
+          </dt>
           <dd>
             {format(windSpeed, { style: "unit", unit: "meter-per-second" })}
           </dd>
         </div>
         <div className="flex gap-1">
-          <dt className="text-muted-foreground">
+          <dt className="text-muted-foreground retro:text-foreground">
             {translate("weather.humidity")}
           </dt>
           <dd>{format(humidity / 100, { style: "percent" })}</dd>

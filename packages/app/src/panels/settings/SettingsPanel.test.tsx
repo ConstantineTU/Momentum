@@ -2,7 +2,7 @@ import { settings, widgetVisibility } from "@momentum/core";
 import { createMemoryStorage } from "@momentum/core/testing";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { Layout } from "../../layout/Layout.tsx";
 import { renderInApp } from "../../testing/render-in-app.tsx";
 import { widgets } from "../../widgets/registry.ts";
@@ -78,6 +78,38 @@ test("a new language shows at once, in the panel as well", async () => {
   });
 });
 
+describe("the look", () => {
+  const look = () => document.documentElement.dataset.look;
+
+  test("is new at first, and 2021 once chosen, here and on other devices", async () => {
+    const { storage } = await openSettings();
+    expect(look()).toBe("new");
+    const choice = screen.getByRole("group", { name: "Look" });
+    const names = within(choice)
+      .getAllByRole("radio")
+      .map((radio) => radio.closest("label")!.textContent);
+    expect(names).toEqual(["New", "2021"]);
+
+    await userEvent.click(within(choice).getByRole("radio", { name: "2021" }));
+
+    expect(look()).toBe("2021");
+    expect(await storage.sync.list("")).toEqual({
+      [settings.look.key]: { schema: 1, data: "2021" },
+    });
+  });
+
+  test("of the settings marks the page, and goes with it", async () => {
+    await renderInApp(<Layout widgets={widgets} />, {
+      stored: { [settings.look.key]: { schema: 1, data: "2021" } },
+    });
+    expect(look()).toBe("2021");
+
+    cleanup();
+
+    expect(look()).toBeUndefined();
+  });
+});
+
 test("the keyboard reaches every switch, uses it and leaves", async () => {
   const { panel } = await openSettings();
   const switches = panel.getAllByRole("switch");
@@ -87,6 +119,7 @@ test("the keyboard reaches every switch, uses it and leaves", async () => {
     panel.getByRole("tab", { name: "Main" }),
     panel.getByRole("tabpanel", { name: "Main" }),
     panel.getByRole("radio", { name: "English" }),
+    panel.getByRole("radio", { name: "New" }),
     ...switches,
   ]) {
     expect(document.activeElement).toBe(item);

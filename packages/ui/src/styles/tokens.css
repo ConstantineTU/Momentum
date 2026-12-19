@@ -1,6 +1,7 @@
 /* Raw design values: the only file with literal colors, radii and shadows.
-   There is one theme, dark glass over a photo. Colors are written as rgb() so
-   that contrast.test.ts can read them. */
+   The new look is dark glass over a photo; the look of 2021 is chosen in the
+   settings and changes some of the values below. Colors are written as rgb()
+   so that contrast.test.ts can read them; it checks the new look. */
 :root {
   /* Page color while the photo loads */
   --background: rgb(16 21 29);
@@ -43,4 +44,31 @@
   --elevation: 0 1rem 2.5rem rgb(0 0 0 / 40%);
   --glass-blur: 1rem;
   --typeface: "Inter Variable", system-ui, sans-serif;
+}
+
+/* The look of 2021: Oswald in white right on the photo, near-black panels and
+   gold for what is active, with no blur or shadow anywhere. Without a backing,
+   nothing promises the contrast of the new look. */
+:root[data-look="2021"] {
+  --scrim: rgb(0 0 0 / 0%);
+  --popover: rgb(0 0 0 / 90%);
+  --overlay: rgb(0 0 0 / 20%);
+  --primary: rgb(197 179 88);
+  --primary-foreground: rgb(0 0 0);
+
+  --elevation: none;
+  --glass-blur: 0;
+  --typeface: "Oswald Variable", sans-serif;
+
+  /* Dark patches under the widgets: in the corners, behind the clock and along
+     the bottom, traced from the dark.png overlay of the 2021 version. */
+  --vignette:
+    radial-gradient(25% 25% at 0 0, rgb(0 0 0 / 35%), transparent),
+    radial-gradient(25% 25% at 100% 0, rgb(0 0 0 / 35%), transparent),
+    radial-gradient(25% 25% at 0 100%, rgb(0 0 0 / 35%), transparent),
+    radial-gradient(25% 25% at 100% 100%, rgb(0 0 0 / 35%), transparent),
+    radial-gradient(30% 23% at 50% 50%, rgb(0 0 0 / 26%), transparent),
+    radial-gradient(54% 25% at 50% 100%, rgb(0 0 0 / 31%), transparent);
+  /* The 2021 version had it on all its text. */
+  --text-shadow: 1px 1px 1px rgb(0 0 0);
 }

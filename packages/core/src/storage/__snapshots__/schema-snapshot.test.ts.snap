@@ -90,6 +90,17 @@ exports[`settings/language keeps its stored format > schema 1 1`] = `
 }
 `;
 
+exports[`settings/look keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "enum": [
+    "2021",
+    "new",
+  ],
+  "type": "string",
+}
+`;
+
 exports[`settings/name keeps its stored format > schema 1 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
