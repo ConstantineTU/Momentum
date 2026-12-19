@@ -88,7 +88,7 @@ describe("the look", () => {
     const names = within(choice)
       .getAllByRole("radio")
       .map((radio) => radio.closest("label")!.textContent);
-    expect(names).toEqual(["New", "2021"]);
+    expect(names).toEqual(["New", "Clear", "2021"]);
 
     await userEvent.click(within(choice).getByRole("radio", { name: "2021" }));
 

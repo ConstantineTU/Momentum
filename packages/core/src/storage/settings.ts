@@ -22,10 +22,11 @@ export const localeSchema = z.enum(["en", "ru"]);
 export type Locale = z.infer<typeof localeSchema>;
 
 /**
- * The look of the page: the new one, or that of the 2021 version. In this
- * order, which the enum loses: an object puts the key "2021" first.
+ * The look of the page: the new one, the new one with the widgets right on the
+ * photo, or that of the 2021 version. In this order, which the enum loses: an
+ * object puts the key "2021" first.
  */
-export const looks = ["new", "2021"] as const;
+export const looks = ["new", "clear", "2021"] as const;
 export type Look = (typeof looks)[number];
 const lookSchema = z.enum(looks);
 

@@ -96,6 +96,7 @@ exports[`settings/look keeps its stored format > schema 1 1`] = `
   "enum": [
     "2021",
     "new",
+    "clear",
   ],
   "type": "string",
 }
