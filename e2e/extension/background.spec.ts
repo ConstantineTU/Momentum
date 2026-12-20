@@ -5,6 +5,7 @@ import {
   expectPhotoOfThePackage,
   goBackToTheFirstTab,
   goOnToTheFeed,
+  openPreparedPhotoOffline,
   shownPicture,
   surfacesOver,
 } from "../support/background.ts";
@@ -13,6 +14,17 @@ import { findPhotosByTags, keepOwnPhotos } from "../support/photos.ts";
 
 test("the next tab has a photo of the feed", async ({ page }) => {
   await goOnToTheFeed(page);
+});
+
+test("the next tab without a network opens with a prepared photo", async ({
+  context,
+  page,
+}) => {
+  await openPreparedPhotoOffline(page, async () => {
+    const nextTab = await context.newPage();
+    await nextTab.goto(extensionUrl);
+    return nextTab;
+  });
 });
 
 test("back in another tab brings the photo of the first one", async ({
@@ -48,13 +60,16 @@ test("a photo of the package stands in for pictures that do not come", async ({
   const nextTab = await context.newPage();
   await nextTab.goto(extensionUrl);
 
+  // Nothing prepared is for the morning, so the tab opens with a photo of the
+  // package.
   await expectPhotoOfThePackage(nextTab);
-  // Two photos had their chance. The tab may already be preparing the next.
-  expect(new Set(asked).size).toBeGreaterThanOrEqual(2);
   const before = await shownPicture(nextTab);
+  asked.length = 0;
   await nextTab.getByRole("button", { name: "Next photo" }).click();
   await expect.poll(() => shownPicture(nextTab)).not.toBe(before);
   await expectPhotoOfThePackage(nextTab);
+  // Two photos had their chance. The tab may also be preparing the next.
+  expect(new Set(asked).size).toBeGreaterThanOrEqual(2);
 });
 
 test("own photos stay in the browser", async ({ page }) => {
@@ -103,8 +118,12 @@ async function storeLongTexts(page: Page) {
 /** Opens the page anew, because the styles follow a new size only later. */
 async function openAt(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
-  await page.reload();
-  await expect(credit(page)).toContainText(longestCredit);
+  // A page keeps the photo that it opens with, one of the package until a
+  // photo of the long texts is prepared for it.
+  await expect(async () => {
+    await page.reload();
+    await expect(credit(page)).toContainText(longestCredit, { timeout: 1000 });
+  }).toPass();
   await expect(page.getByText("3°C")).toBeVisible();
 }
 

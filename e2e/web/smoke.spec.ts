@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "../support/axe.ts";
-import { credit } from "../support/background.ts";
+import { credit, expectPreparedPhotos } from "../support/background.ts";
 import { addBookmark, openLinks } from "../support/bookmarks.ts";
 import { test } from "../support/demo-test.ts";
 import { changeSettingsAndReload } from "../support/settings.ts";
@@ -182,6 +182,9 @@ test("Back brings the page up to date, even one that the browser kept", async ({
   await context.route("https://example.com/", (route) =>
     route.fulfill({ contentType: "text/html", body: "Another site" }),
   );
+  // Firefox keeps no page with a request under way, and the page downloads the
+  // next photos first.
+  await expectPreparedPhotos(page);
   await page.goto("https://example.com/");
   const otherTab = await context.newPage();
   await otherTab.goto("./");

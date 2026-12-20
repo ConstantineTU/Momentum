@@ -35,7 +35,7 @@ export interface ShownPhoto extends Stop {
 }
 
 /** A photo that has come, before the tab shows it. */
-type LoadedPhoto = Omit<ShownPhoto, "shownAt">;
+export type LoadedPhoto = Omit<ShownPhoto, "shownAt">;
 
 /** Where pictures come from. */
 interface Sources {
@@ -71,7 +71,7 @@ const packagePicture = (picture: string): PackagePicture =>
 
 type PackagePhoto = Extract<KeptPhoto, { readonly from: "package" }>;
 
-const packageUrl = ({ picture }: PackagePhoto): string =>
+export const packageUrl = ({ picture }: PackagePhoto): string =>
   packageCredit(packagePicture(picture)).images[0]!.url;
 
 /** A photo to pick, and how the history keeps it once it is shown. */
@@ -84,7 +84,7 @@ interface Choice<Kept extends KeptPhoto = KeptPhoto> {
  * The pictures of the package for a time of day. The picker takes them for
  * photos of Commons, whose key they share, and the history keeps them by name.
  */
-const packageChoices = (time: TimeOfDay): Choice<PackagePhoto>[] =>
+export const packageChoices = (time: TimeOfDay): Choice<PackagePhoto>[] =>
   credits[time].map((item) => ({
     pick: { from: "web", credit: packageCredit(item), isFound: false },
     photo: { from: "package", picture: item.picture },
@@ -119,7 +119,7 @@ function creditOf(photo: KeptPhoto): Pick<ShownPhoto, "credit" | "isFound"> {
   }
 }
 
-const loaded = (photo: KeptPhoto, url: string): LoadedPhoto => ({
+export const loaded = (photo: KeptPhoto, url: string): LoadedPhoto => ({
   key: keyOf(photo),
   photo,
   ...creditOf(photo),

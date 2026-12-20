@@ -56,7 +56,10 @@ export function Background() {
   );
 }
 
-/** Fades every new picture in over the ones before, which then go. */
+/**
+ * Fades every new picture in over the ones before, which then go. The first
+ * one is there with the page.
+ */
 function Picture({ url }: { readonly url: string }) {
   const [layers, setLayers] = useState([{ key: 0, url }]);
   const top = layers.at(-1)!;
@@ -76,7 +79,7 @@ function Picture({ url }: { readonly url: string }) {
           key={layer.key}
           src={layer.url}
           alt=""
-          className="absolute inset-0 size-full animate-in object-cover duration-1000 fade-in-0"
+          className={`absolute inset-0 size-full object-cover ${layer.key > 0 ? "animate-in duration-1000 fade-in-0" : ""}`}
           onAnimationEnd={() => removeBelow(layer.key)}
         />
       ))}

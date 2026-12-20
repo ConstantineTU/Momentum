@@ -15,6 +15,7 @@ export {
 } from "./backgrounds/pool.ts";
 export {
   findPrepared,
+  isUsable,
   type PreparedPhoto,
   readPrepared,
   removePrepared,

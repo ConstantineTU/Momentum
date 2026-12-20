@@ -12,6 +12,10 @@ import { AppProviders } from "../AppProviders.tsx";
 import { createPlatform } from "../platform/create-platform.ts";
 import { createMemoryPhotoCache } from "../platform/memory-photo-cache.ts";
 import type { ShellCapabilities } from "../platform/shell-capabilities.ts";
+import {
+  type FirstPhoto,
+  FirstPhotoContext,
+} from "../widgets/background/first-photo.ts";
 import { createTestTabs } from "./test-channel.ts";
 import { createTestFiles } from "./test-files.ts";
 
@@ -29,6 +33,8 @@ export async function renderInApp(
     readonly isPrivate?: boolean;
     /** A tab of createTestTabs, to talk to other tabs of the test. */
     readonly channel?: TabChannel;
+    /** The photo that the background opens with, as startApp chooses it. */
+    readonly firstPhoto?: FirstPhoto;
   } = {},
 ) {
   const storage = options.storage ?? createMemoryStorage();
@@ -46,6 +52,12 @@ export async function renderInApp(
   await platform.settings.load();
   await platform.localData.load();
 
-  render(<AppProviders platform={platform}>{children}</AppProviders>);
+  render(
+    <AppProviders platform={platform}>
+      <FirstPhotoContext value={options.firstPhoto ?? null}>
+        {children}
+      </FirstPhotoContext>
+    </AppProviders>,
+  );
   return { storage, files, settings: platform.settings };
 }

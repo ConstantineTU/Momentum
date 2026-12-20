@@ -18,23 +18,74 @@ export async function expectPhotoOfThePackage(page: Page): Promise<void> {
 }
 
 /**
- * The feed that comes to the first page is for the next one. There, an arrow
- * brings another photo. Pictures of Wikimedia come as bytes.
+ * Nothing on the page tells that it has prepared the next photos: three, one
+ * after another, each with its bytes in the cache of pictures before its slot.
+ * After that the page needs no network.
+ */
+export const expectPreparedPhotos = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        async (name) => (await (await caches.open(name)).keys()).length,
+        "momentum:v1:photos",
+      ),
+    )
+    .toBe(3);
+
+/**
+ * Opens a tab whose first frame has a prepared photo, which it keeps. WebKit
+ * without a graphics card is sometimes too slow for the wait of the first
+ * frame: that tab keeps a photo of the package, and the prepared photo stays
+ * for the next one.
+ */
+async function openPreparedPhoto(openTab: () => Promise<Page>): Promise<Page> {
+  let tab: Page | undefined;
+  await expect(async () => {
+    await tab?.close();
+    tab = await openTab();
+    await expect(credit(tab)).toBeVisible();
+    expect(await shownPicture(tab)).toMatch(/^blob:/);
+  }).toPass();
+  return tab!;
+}
+
+/**
+ * The first page keeps its photo of the package and prepares photos of the
+ * feed that comes to it. The next page opens with one of them, and there an
+ * arrow brings another photo. Pictures of Wikimedia come as bytes.
  */
 export async function goOnToTheFeed(page: Page): Promise<void> {
   await expectPhotoOfThePackage(page);
+  await expectPreparedPhotos(page);
 
-  // Nothing on the page tells that the feed is in the storage.
-  await expect(async () => {
-    await page.reload();
-    await expect(credit(page)).toBeVisible();
-    expect(await shownPicture(page)).toMatch(/^blob:/);
-  }).toPass();
+  // In a tab of its own: right after a reload, WebKit finds nothing in the
+  // cache of pictures.
+  const next = await openPreparedPhoto(async () => {
+    const tab = await page.context().newPage();
+    await tab.goto(page.url());
+    return tab;
+  });
 
-  const first = await shownPicture(page);
-  await page.getByRole("button", { name: "Next photo" }).click();
-  await expect.poll(() => shownPicture(page)).toMatch(/^blob:/);
-  await expect.poll(() => shownPicture(page)).not.toBe(first);
+  const first = await shownPicture(next);
+  await next.getByRole("button", { name: "Next photo" }).click();
+  await expect.poll(() => shownPicture(next)).toMatch(/^blob:/);
+  await expect.poll(() => shownPicture(next)).not.toBe(first);
+}
+
+/**
+ * A first tab with a network prepares photos, and the next one opens with one
+ * of them, also once the network is gone.
+ */
+export async function openPreparedPhotoOffline(
+  first: Page,
+  openTab: () => Promise<Page>,
+): Promise<void> {
+  await expectPhotoOfThePackage(first);
+  await expectPreparedPhotos(first);
+  // Nothing outside answers, while the page itself still opens.
+  await first.context().route(/^https:/, (route) => route.abort());
+
+  await openPreparedPhoto(openTab);
 }
 
 /**

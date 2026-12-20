@@ -15,7 +15,8 @@ const style = (page: Page, name: string, property: string) =>
 test("the look of 2021 is chosen in the settings and stays", async ({
   page,
 }) => {
-  expect(await look(page)).toBe("new");
+  // The page is drawn once its first photo is ready.
+  await expect.poll(() => look(page)).toBe("new");
   await page.getByRole("button", { name: "Settings" }).click();
 
   await page.getByRole("radio", { name: "2021" }).check();

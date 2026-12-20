@@ -243,6 +243,53 @@ async function prepare(...names: string[]) {
   return { photos, storedLocally: { ...cachedFeed, ...slots } };
 }
 
+describe("the photo that a tab opens with", () => {
+  const firstPhoto = () => ({
+    shown: {
+      key: photoKey(photo("afternoon 3").source),
+      photo: { from: "web", credit: photo("afternoon 3"), isFound: false },
+      credit: photo("afternoon 3"),
+      isFound: false,
+      url: "blob:kept-afternoon-3.jpg",
+      shownAt: noon.getTime(),
+    } as const,
+    feedChecked: Promise.withResolvers<void>(),
+  });
+  /** Whether each picture on the page fades in, the one on top last. */
+  const fades = () =>
+    [...document.querySelectorAll("img")].map(({ classList }) =>
+      classList.contains("fade-in-0"),
+    );
+
+  test("is there with the first frame, and stays once the set is known", async () => {
+    await renderInApp(<Background />, {
+      storedLocally: cachedFeed,
+      firstPhoto: firstPhoto(),
+    });
+    expect(shownPicture()).toBe("blob:kept-afternoon-3");
+
+    await settle();
+
+    expect(author()).toBe("afternoon 3");
+    expect(downloaded).toEqual([]);
+    // The tab that has chosen it records it and prepares the next ones.
+    expect(preparePhotos).not.toHaveBeenCalled();
+  });
+
+  test("is drawn without fading in, and the next photo fades in", async () => {
+    await renderInApp(<Background />, {
+      storedLocally: cachedFeed,
+      firstPhoto: firstPhoto(),
+    });
+    expect(fades()).toEqual([false]);
+
+    await user().click(arrow("Next photo"));
+
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    expect(fades()).toEqual([false, true]);
+  });
+});
+
 test("a first tab without a network has a photo of the package", async () => {
   const { storage } = await renderInApp(<Background />);
   await waitFor(() => expect(author()).toBeTruthy());

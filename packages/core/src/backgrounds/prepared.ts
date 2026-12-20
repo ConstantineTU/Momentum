@@ -75,7 +75,7 @@ const isOfSet = (
   entry.signature === pool.signature &&
   !(entry.isSpare && pool.set === "chosen");
 
-const isUsable = (
+export const isUsable = (
   entry: PreparedPhoto,
   pool: Pick<Pool, "signature" | "set">,
   time: TimeOfDay,

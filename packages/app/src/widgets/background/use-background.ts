@@ -4,7 +4,6 @@ import {
   photoPool,
   type PoolChoice,
   readCachedFeed,
-  recordShown,
   refreshFeed,
   settings,
   shownPhotos,
@@ -14,7 +13,7 @@ import {
   type Trail,
 } from "@momentum/core";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import { fetchInTime } from "../../platform/fetch-in-time.ts";
 import {
   useCache,
@@ -34,14 +33,14 @@ import {
   type ShownPhoto,
   takeStep,
 } from "./find-photo.ts";
-import { preparePhotos } from "./prepare.ts";
+import { FirstPhotoContext, keepShown } from "./first-photo.ts";
 import { useFoundPhotos } from "./use-found-photos.ts";
 
 /**
- * The feed as it was when this tab opened, and the first check for a newer
- * one, which is for the next tab.
+ * The feed as it was when this tab opened. The first check for a newer one,
+ * which is for the next tab, settles the promise.
  */
-function useFeed() {
+function useFeed(checked: PromiseWithResolvers<void>) {
   const cache = useCache();
   const feed = useQuery({
     queryKey: ["feed"],
@@ -57,12 +56,11 @@ function useFeed() {
     enabled: !feed.isPending,
     staleTime: Infinity,
   });
-  const [checked] = useState(() => Promise.withResolvers<void>());
   useEffect(() => {
     if (check.isFetched) checked.resolve();
   }, [check.isFetched, checked]);
 
-  return { feed, checked: checked.promise };
+  return feed;
 }
 
 /** What the photos to show depend on, apart from the feed. */
@@ -120,17 +118,25 @@ export function useBackground(): {
   const localData = useLocalData();
   const isPrivate = useIsPrivate();
   const visible = useVisible();
-  const { feed, checked } = useFeed();
+  const first = useContext(FirstPhotoContext);
+  // The tab that has chosen the first photo waits for this check as well.
+  const [checked] = useState(
+    () => first?.feedChecked ?? Promise.withResolvers<void>(),
+  );
+  const feed = useFeed(checked);
   const { choice, isPending } = useChoice();
   const entries = useItems(history);
   const [{ shown, trail }, setPlace] = useState<Place>({
-    shown: undefined,
+    shown: first?.shown,
     trail: [],
   });
   const [loading, setLoading] = useState(false);
   /** Grows with each change, so that one overtaken by another is not shown. */
   const lastChange = useRef(0);
-  /** The set that the last new photo has been asked of, once there is one. */
+  /**
+   * The set that the last new photo has been asked of, or that the tab has
+   * opened in, once it is known.
+   */
   const shownFor = useRef<string | null>(null);
 
   const time = timeOfDay(new Date());
@@ -146,30 +152,13 @@ export function useBackground(): {
   const shownNow = () =>
     shownPhotos(collectionItems(localData.getState(), history), isInPackage);
 
-  /** A new photo goes to the top of the history, and the next ones are prepared. */
-  function keep(photo: ShownPhoto) {
-    const known = collectionItems(localData.getState(), history);
-    const { save, remove } = recordShown(
-      known,
-      photo.key,
-      photo.photo,
-      new Date(photo.shownAt),
-    );
-    void localData.saveItem(history, save.itemId, save.data);
-    if (remove.length > 0) void localData.removeItems(history, remove);
-    const others = shownPhotos(known, isInPackage)
-      .map(({ id: key }) => key)
-      .filter((key) => key !== photo.key);
-    void preparePhotos({
-      cache,
-      photos,
-      isPrivate,
+  const keep = (photo: ShownPhoto) =>
+    keepShown(
+      { localData, cache, photos, isPrivate },
+      photo,
       choice,
-      feedChecked: checked,
-      shown: photo.key,
-      history: [photo.key, ...others],
-    });
-  }
+      checked.promise,
+    );
 
   /**
    * Shows what the change finds, unless a later change has begun in the
@@ -236,14 +225,17 @@ export function useBackground(): {
     });
   };
 
-  // The first photo of the tab, and one of every other set that the user can
-  // see: other settings, the first answers for the tags, the first own photo.
-  // An own photo on the page that has been deleted gives way as well.
+  // A photo of every other set that the user can see: other settings, the
+  // first answers for the tags, the first own photo. An own photo on the page
+  // that has been deleted gives way as well. The photo that the tab has opened
+  // with stays, whatever the set turns out to be; without one, the first set
+  // brings it.
   const ready = !feed.isPending && !isPending;
   const isDeleted =
     shown?.photo.from === "own" &&
     choice.source === "own-photos" &&
     !choice.ownPhotos.includes(shown.photo.fileId);
+  const hasOpened = first !== null;
   const showForSet = useEffectEvent(() => {
     shownFor.current = setName;
     void change((onDemand) => newPhoto(shown, onDemand));
@@ -251,10 +243,15 @@ export function useBackground(): {
   useEffect(() => {
     if (!ready) return;
     const isFirst = shownFor.current === null;
-    if (isFirst || (visible && (shownFor.current !== setName || isDeleted))) {
+    if (isFirst && hasOpened) {
+      shownFor.current = setName;
+    } else if (
+      isFirst ||
+      (visible && (shownFor.current !== setName || isDeleted))
+    ) {
       showForSet();
     }
-  }, [ready, visible, setName, isDeleted]);
+  }, [ready, visible, setName, isDeleted, hasOpened]);
 
   return { shown, loading, canGoBack, canGoForward, back, forward };
 }
