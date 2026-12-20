@@ -17,6 +17,7 @@ import {
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import english from "../../i18n/en.json" with { type: "json" };
+import russian from "../../i18n/ru.json" with { type: "json" };
 import { fakePhotos, photoFile } from "../../testing/fake-photos.ts";
 import { renderInApp } from "../../testing/render-in-app.tsx";
 import { createTestFiles } from "../../testing/test-files.ts";
@@ -354,5 +355,101 @@ describe("photos by tags", () => {
     await userEvent.type(tags, "lake{Enter}");
 
     await expectMessage(english.tags.searching);
+  });
+});
+
+describe("display settings", () => {
+  const motionKey = settings.photoMotion.key;
+  const autoChangeKey = settings.autoChange.key;
+
+  test.each(["feed", "own-photos", "openverse"] as const)(
+    "the first launch has the motion on and the auto-change off, with %s",
+    async (source) => {
+      const { storage } = await renderInApp(<ImagesSection />, {
+        stored: {
+          [settings.backgroundSource.key]: { schema: 1, data: source },
+        },
+      });
+
+      expect(
+        screen
+          .getByRole("switch", { name: english.images.motion })
+          .getAttribute("aria-checked"),
+      ).toBe("true");
+      expect(
+        screen.getByRole<HTMLInputElement>("radio", {
+          name: english.images.autoOff,
+        }).checked,
+      ).toBe(true);
+      screen.getByText(english.images.motionHint);
+      expect(await storage.sync.list("")).toEqual({
+        [settings.backgroundSource.key]: { schema: 1, data: source },
+      });
+    },
+  );
+
+  test("the motion switched off is stored once and shown by another tab", async () => {
+    const { storage } = await renderInApp(<ImagesSection />);
+
+    await userEvent.click(
+      screen.getByRole("switch", { name: english.images.motion }),
+    );
+
+    expect(await storage.sync.list("")).toEqual({
+      [motionKey]: { schema: 1, data: false },
+    });
+    cleanup();
+    await renderInApp(<ImagesSection />, { storage });
+    expect(
+      screen
+        .getByRole("switch", { name: english.images.motion })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+
+  test("15 minutes is stored once and shown by another tab", async () => {
+    const { storage } = await renderInApp(<ImagesSection />);
+
+    await userEvent.click(screen.getByRole("radio", { name: "15 min" }));
+
+    expect(await storage.sync.list("")).toEqual({
+      [autoChangeKey]: { schema: 1, data: "15" },
+    });
+    cleanup();
+    await renderInApp(<ImagesSection />, { storage });
+    expect(
+      screen.getByRole<HTMLInputElement>("radio", { name: "15 min" }).checked,
+    ).toBe(true);
+  });
+
+  test("the keyboard reaches both controls and uses them", async () => {
+    const { storage } = await renderInApp(<ImagesSection />);
+    const motion = screen.getByRole("switch", { name: english.images.motion });
+
+    await userEvent.click(screen.getByRole("radio", { name: "Landscapes" }));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(motion);
+    await userEvent.keyboard(" ");
+    expect(motion.getAttribute("aria-checked")).toBe("false");
+
+    await userEvent.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole("radio", { name: english.images.autoOff }),
+    );
+    await userEvent.keyboard("{ArrowRight}");
+    expect(await storage.sync.list("")).toMatchObject({
+      [autoChangeKey]: { schema: 1, data: "5" },
+    });
+  });
+
+  test("both controls are labelled in Russian", async () => {
+    await renderInApp(<ImagesSection />, {
+      stored: { [settings.language.key]: { schema: 1, data: "ru" } },
+    });
+
+    screen.getByRole("switch", { name: russian.images.motion });
+    screen.getByRole("group", { name: russian.images.autoChange });
+    screen.getByRole("radio", { name: russian.images.autoOff });
+    screen.getByRole("radio", { name: "15 мин" });
   });
 });

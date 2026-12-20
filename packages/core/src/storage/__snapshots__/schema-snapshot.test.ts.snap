@@ -245,6 +245,19 @@ exports[`player/volume keeps its stored format > schema 1 1`] = `
 }
 `;
 
+exports[`settings/auto-change keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "enum": [
+    "5",
+    "15",
+    "60",
+    "off",
+  ],
+  "type": "string",
+}
+`;
+
 exports[`settings/background-source keeps its stored format > schema 1 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -293,6 +306,13 @@ exports[`settings/openverse-tags keeps its stored format > schema 1 1`] = `
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "maxLength": 200,
   "type": "string",
+}
+`;
+
+exports[`settings/photo-motion keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "boolean",
 }
 `;
 
