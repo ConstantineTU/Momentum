@@ -1,6 +1,11 @@
 import {
   type FileStore,
+  type HistoryEntry,
+  ownPhotoKey,
+  type PhotoCache,
+  photoKey,
   settings,
+  type StoragePort,
   type TimeOfDay,
   timeOfDay,
 } from "@momentum/core";
@@ -14,11 +19,16 @@ import {
   within,
 } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import bundled from "../../assets/backgrounds/backgrounds.json" with { type: "json" };
 import { renderInApp } from "../../testing/render-in-app.tsx";
 import { createTestFiles } from "../../testing/test-files.ts";
 import { Background } from "./Background.tsx";
+import { preparePhotos } from "./prepare.ts";
+
+// Preparing the next photos has tests of its own. Here it is only counted.
+vi.mock("./prepare.ts", () => ({ preparePhotos: vi.fn(async () => {}) }));
 
 const noon = new Date(2026, 11, 17, 12, 0);
 const times = ["night", "morning", "afternoon", "evening"] as const;
@@ -32,7 +42,7 @@ const photo = (name: string) => ({
     name: "CC BY-SA 4.0",
     url: "https://creativecommons.org/licenses/by-sa/4.0/",
   },
-  source: "https://commons.wikimedia.org/wiki/File:Lake.jpg",
+  source: `https://commons.wikimedia.org/wiki/File:${name.replace(" ", "_")}.jpg`,
   width: 6000,
   height: 4000,
   images: [
@@ -58,24 +68,62 @@ const cachedFeed = {
   "cache/feed": { address, checkedAt: noon.getTime() - 3_600_000, feed },
 };
 
-/** What happens to the pictures of the feed. */
+const fileName = (url: string) => url.replace(/.*\//, "");
+
+/** What happens to the pictures of Wikimedia, which the page downloads. */
 let pictures: "arrive" | "fail" | "hang";
-const asked: string[] = [];
+/** The pictures of Wikimedia that have been downloaded. */
+const downloaded: string[] = [];
+function download(url: string, init?: RequestInit) {
+  downloaded.push(url);
+  switch (pictures) {
+    case "arrive":
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        blob: async () => new File([url], fileName(url)),
+      });
+    case "fail":
+      return Promise.reject(new TypeError("Failed to fetch"));
+    case "hang":
+      // Like fetch, it gives up when its signal says so.
+      return new Promise((_, reject) =>
+        init?.signal?.addEventListener("abort", () =>
+          reject(init.signal!.reason as Error),
+        ),
+      );
+  }
+}
+/** The network: Wikimedia sends its pictures, and the rest is up to the test. */
+const stubNetwork = (
+  answer: (url: string, init?: RequestInit) => Promise<unknown> = () =>
+    Promise.reject(new TypeError("There is no network in unit tests.")),
+) =>
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    url.startsWith("https://thumb.wikimedia.org/")
+      ? download(url, init)
+      : answer(url, init),
+  );
+
+/** The addresses that pictures have been drawn from. */
+const drawn: string[] = [];
+/** Pictures that are drawn only when the test lets them. */
+const held = new Map<string, () => void>();
 class FakeImage {
   naturalWidth = 1920;
   onload = () => {};
   onerror = () => {};
   readonly decode = () => Promise.resolve();
   set src(url: string) {
-    asked.push(url);
+    drawn.push(url);
     // A site that promised more.
     if (url.includes("preview")) this.naturalWidth = 1024;
     if (url === "blob:broken") {
       queueMicrotask(() => this.onerror());
-    } else if (!url.includes("wikimedia") || pictures === "arrive") {
+    } else if (held.has(url)) {
+      held.set(url, () => this.onload());
+    } else {
       queueMicrotask(() => this.onload());
-    } else if (pictures === "fail") {
-      queueMicrotask(() => this.onerror());
     }
   }
 }
@@ -84,8 +132,28 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.setSystemTime(noon);
   vi.stubGlobal("Image", FakeImage);
+  // happy-dom times such a signal with timers of its own, out of reach of the
+  // fake ones.
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((time) => {
+    const controller = new AbortController();
+    setTimeout(
+      () => controller.abort(new DOMException("Timed out", "TimeoutError")),
+      time,
+    );
+    return controller.signal;
+  });
+  // The bytes of a picture are a file named after it.
+  vi.spyOn(URL, "createObjectURL").mockImplementation(
+    (content) => `blob:${(content as File).name}`,
+  );
+  // The first photo that may come.
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  vi.mocked(preparePhotos).mockClear();
+  stubNetwork();
   pictures = "arrive";
-  asked.length = 0;
+  downloaded.length = 0;
+  drawn.length = 0;
+  held.clear();
 });
 afterEach(() => {
   cleanup();
@@ -95,10 +163,11 @@ afterEach(() => {
 
 const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 const settle = () => act(() => vi.advanceTimersByTimeAsync(50));
-const startAt = (index: number, amount: number) =>
-  vi.spyOn(Math, "random").mockReturnValue((index + 0.5) / amount);
 const arrow = (name: "Next photo" | "Previous photo") =>
   screen.getByRole("button", { name });
+const isBusy = () => arrow("Next photo").getAttribute("aria-busy");
+const isOff = (name: "Next photo" | "Previous photo") =>
+  arrow(name).getAttribute("aria-disabled");
 /** The picture on top, by the name of its file. */
 const shownPicture = () =>
   [...document.querySelectorAll("img")].at(-1)?.src.replace(/.*\/|\.\w+$/g, "");
@@ -112,8 +181,70 @@ const bundledNow = () =>
     (item): string => item.author.name,
   );
 
+/** A record of the history: a tab showed the photo of the feed at the time. */
+const shownAt = (name: string, time: number) => ({
+  [`history/${photoKey(photo(name).source)}`]: {
+    schema: 1,
+    data: {
+      photo: { from: "web", credit: photo(name), isFound: false },
+      shownAt: time,
+    },
+  },
+});
+const before = (milliseconds: number) => noon.getTime() - milliseconds;
+/** The photos of the history by author, file or name, the newest first. */
+const historyOf = async (storage: StoragePort) =>
+  Object.values(await storage.local.list("history/"))
+    .map((record) => (record as { readonly data: HistoryEntry }).data)
+    .sort((left, right) => right.shownAt - left.shownAt)
+    .map(({ photo: kept }) =>
+      kept.from === "web"
+        ? kept.credit.author.name
+        : kept.from === "own"
+          ? kept.fileId
+          : kept.picture,
+    );
+
+/** Pictures that every tab finds, as in Cache Storage, which takes a moment. */
+function sharedPictures(): PhotoCache {
+  const kept = new Map<string, Blob>();
+  return {
+    async put(url, picture) {
+      kept.set(url, picture);
+      return true;
+    },
+    async get(url) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return kept.get(url) ?? null;
+    },
+    removeExcept: async () => {},
+  };
+}
+
+/**
+ * Photos of the afternoon that other tabs have prepared, in the slots of the
+ * queue and with their bytes in the cache: "kept-queued-1.jpg" and so on.
+ */
+async function prepare(...names: string[]) {
+  const photos = sharedPictures();
+  const slots: Record<string, unknown> = {};
+  for (const [index, name] of names.entries()) {
+    const copy = photo(name).images[0]!.url;
+    await photos.put(copy, new File([copy], `kept-${fileName(copy)}`));
+    slots[`cache/prepared/${index}`] = {
+      photo: { from: "web", credit: photo(name), isFound: false },
+      copy,
+      isCached: true,
+      time: "afternoon",
+      signature: "feed",
+      isSpare: false,
+    };
+  }
+  return { photos, storedLocally: { ...cachedFeed, ...slots } };
+}
+
 test("a first tab without a network has a photo of the package", async () => {
-  await renderInApp(<Background />);
+  const { storage } = await renderInApp(<Background />);
   await waitFor(() => expect(author()).toBeTruthy());
 
   const shown = bundled.afternoon.find(
@@ -121,19 +252,20 @@ test("a first tab without a network has a photo of the package", async () => {
   )!;
   expect(author()).toBe(shown.author.name);
   expect(screen.getByRole("link", { name: shown.license.name })).toBeTruthy();
+  await settle();
+  expect(await historyOf(storage)).toEqual([shown.picture]);
 });
 
 test("a photo of the feed comes with its author, its licence and its source", async () => {
-  const request = vi.fn();
-  vi.stubGlobal("fetch", request);
-  startAt(1, 3);
+  const request = vi.fn(() => Promise.reject(new TypeError("No network")));
+  stubNetwork(request);
   await renderInApp(<Background />, { storedLocally: cachedFeed });
-  await waitFor(() => expect(shownPicture()).toBe("afternoon-2"));
+  await waitFor(() => expect(author()).toBe("afternoon 1"));
 
   const links = screen
     .getAllByRole<HTMLAnchorElement>("link")
     .map(({ href, textContent }) => ({ href, text: textContent }));
-  const { author: person, license, source } = photo("afternoon 2");
+  const { author: person, license, source } = photo("afternoon 1");
   expect(links).toEqual([
     { href: person.url, text: person.name },
     { href: license.url, text: license.name },
@@ -143,23 +275,77 @@ test("a photo of the feed comes with its author, its licence and its source", as
   expect(request).not.toHaveBeenCalled();
 });
 
-test("the arrows go round within the time of day", async () => {
-  startAt(2, 3);
+test("a picture of Wikimedia that nobody has prepared comes over fetch, as bytes", async () => {
   await renderInApp(<Background />, { storedLocally: cachedFeed });
-  await waitFor(() => expect(author()).toBe("afternoon 3"));
+
+  await waitFor(() => expect(shownPicture()).toBe("blob:afternoon-1"));
+  expect(downloaded).toEqual([photo("afternoon 1").images[0]!.url]);
+  expect(drawn).toEqual(["blob:afternoon-1.jpg"]);
+});
+
+test("back brings the photo that a closed tab showed", async () => {
+  const storage = createMemoryStorage();
+  await renderInApp(<Background />, { storage, storedLocally: cachedFeed });
+  await waitFor(() => expect(author()).toBe("afternoon 1"));
+  await settle();
+  cleanup();
+
+  await renderInApp(<Background />, { storage });
+  await waitFor(() => expect(author()).toBe("afternoon 2"));
+  await user().click(arrow("Previous photo"));
+
+  await waitFor(() => expect(author()).toBe("afternoon 1"));
+});
+
+test("two steps back and two forward come back, and the third forward brings a prepared photo", async () => {
+  const { photos, storedLocally } = await prepare("queued 1", "queued 2");
+  await renderInApp(<Background />, {
+    photos,
+    storedLocally: {
+      ...storedLocally,
+      ...shownAt("afternoon 1", before(2000)),
+      ...shownAt("afternoon 2", before(1000)),
+    },
+  });
+  await waitFor(() => expect(author()).toBe("queued 1"));
 
   for (const [name, shown] of [
-    ["Next photo", "afternoon 1"],
-    ["Previous photo", "afternoon 3"],
     ["Previous photo", "afternoon 2"],
+    ["Previous photo", "afternoon 1"],
+    ["Next photo", "afternoon 2"],
+    ["Next photo", "queued 1"],
+    ["Next photo", "queued 2"],
   ] as const) {
     await user().click(arrow(name));
     await waitFor(() => expect(author()).toBe(shown));
   }
+  expect(shownPicture()).toBe("blob:kept-queued-2");
+});
+
+test("forward with a prepared photo shows its bytes, and the arrows never wait", async () => {
+  const { photos, storedLocally } = await prepare("queued 1", "queued 2");
+  const bytes = "blob:kept-queued-2.jpg";
+  held.set(bytes, () => {});
+  await renderInApp(<Background />, { photos, storedLocally });
+  await waitFor(() => expect(author()).toBe("queued 1"));
+  const changes: MutationRecord[] = [];
+  new MutationObserver((records) => changes.push(...records)).observe(
+    arrow("Next photo"),
+    { attributeFilter: ["aria-busy", "aria-disabled"] },
+  );
+
+  await user().click(arrow("Next photo"));
+  await waitFor(() => expect(drawn).toContain(bytes));
+  await settle();
+  act(() => held.get(bytes)!());
+
+  await waitFor(() => expect(shownPicture()).toBe("blob:kept-queued-2"));
+  expect(changes).toEqual([]);
+  expect(isBusy()).toBe("false");
+  expect(downloaded).toEqual([]);
 });
 
 test("the pictures below go when the new one covers them", async () => {
-  startAt(0, 3);
   await renderInApp(<Background />, { storedLocally: cachedFeed });
   await waitFor(() => expect(author()).toBe("afternoon 1"));
   const pictureNames = () =>
@@ -172,18 +358,21 @@ test("the pictures below go when the new one covers them", async () => {
   await waitFor(() => expect(author()).toBe("afternoon 2"));
   await user().click(arrow("Previous photo"));
   await waitFor(() => expect(author()).toBe("afternoon 1"));
-  expect(pictureNames()).toEqual(["afternoon-1", "afternoon-2", "afternoon-1"]);
+  expect(pictureNames()).toEqual([
+    "blob:afternoon-1",
+    "blob:afternoon-2",
+    "blob:afternoon-1",
+  ]);
 
   const [, second, third] = document.querySelectorAll("img");
   fireEvent.animationEnd(second!);
-  expect(pictureNames()).toEqual(["afternoon-2", "afternoon-1"]);
+  expect(pictureNames()).toEqual(["blob:afternoon-2", "blob:afternoon-1"]);
   fireEvent.animationEnd(third!);
-  expect(pictureNames()).toEqual(["afternoon-1"]);
+  expect(pictureNames()).toEqual(["blob:afternoon-1"]);
 });
 
 test("the evening changes nothing until an arrow is pressed", async () => {
   vi.setSystemTime(new Date(2026, 11, 17, 17, 59));
-  startAt(0, 3);
   await renderInApp(<Background />, { storedLocally: cachedFeed });
   await waitFor(() => expect(author()).toBe("afternoon 1"));
 
@@ -194,63 +383,294 @@ test("the evening changes nothing until an arrow is pressed", async () => {
   await waitFor(() => expect(author()).toBe("evening 1"));
 });
 
+describe("the history behind the arrows", () => {
+  test("back stops at the oldest photo, and keeps the focus", async () => {
+    await renderInApp(<Background />, { storedLocally: cachedFeed });
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    const back = arrow("Previous photo");
+    expect(isOff("Previous photo")).toBe("true");
+
+    await user().click(back);
+    await settle();
+
+    expect(document.activeElement).toBe(back);
+    expect(isOff("Previous photo")).toBe("true");
+    expect(author()).toBe("afternoon 1");
+  });
+
+  test("back finds the photo before, also where the browser rounds the time", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(noon.getTime());
+    await renderInApp(<Background />, { storedLocally: cachedFeed });
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    await user().click(arrow("Next photo"));
+    await waitFor(() => expect(author()).toBe("afternoon 2"));
+
+    await user().click(arrow("Previous photo"));
+
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+  });
+
+  test("a tab that is seen again keeps its photo", async () => {
+    const visibility = vi.spyOn(document, "visibilityState", "get");
+    await renderInApp(<Background />, { storedLocally: cachedFeed });
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+
+    for (const state of ["hidden", "visible"] as const) {
+      visibility.mockReturnValue(state);
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+      await settle();
+    }
+
+    expect(author()).toBe("afternoon 1");
+    expect(preparePhotos).toHaveBeenCalledOnce();
+  });
+
+  test("forward goes along the trail of the tab while other tabs add to the history", async () => {
+    const { storage } = await renderInApp(<Background />, {
+      storedLocally: { ...cachedFeed, ...shownAt("afternoon 2", before(1000)) },
+    });
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    await user().click(arrow("Previous photo"));
+    await waitFor(() => expect(author()).toBe("afternoon 2"));
+
+    // Another tab shows two photos in the meantime.
+    await act(() =>
+      storage.local.write({
+        ...shownAt("evening 1", Date.now() + 1000),
+        ...shownAt("evening 2", Date.now() + 2000),
+      }),
+    );
+    await user().click(arrow("Next photo"));
+
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+  });
+
+  test("a step back changes the time of no record", async () => {
+    const { storage } = await renderInApp(<Background />, {
+      storedLocally: {
+        ...cachedFeed,
+        ...shownAt("afternoon 2", before(2000)),
+        ...shownAt("afternoon 3", before(1000)),
+      },
+    });
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    await settle();
+    const records = await storage.local.list("history/");
+    const written = vi.spyOn(storage.local, "write");
+
+    await user().click(arrow("Previous photo"));
+    await waitFor(() => expect(author()).toBe("afternoon 3"));
+    await user().click(arrow("Previous photo"));
+    await waitFor(() => expect(author()).toBe("afternoon 2"));
+    await settle();
+
+    expect(written).not.toHaveBeenCalled();
+    expect(await storage.local.list("history/")).toEqual(records);
+  });
+
+  test("back goes on from the time that this tab showed the photo, also after another tab shows it again", async () => {
+    const { storage } = await renderInApp(<Background />, {
+      storedLocally: { ...cachedFeed, ...shownAt("afternoon 2", before(1000)) },
+    });
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    await settle();
+
+    // Another tab shows another photo, and then this one again.
+    await act(() =>
+      storage.local.write({
+        ...shownAt("afternoon 3", Date.now() + 1000),
+        ...shownAt("afternoon 1", Date.now() + 2000),
+      }),
+    );
+    await user().click(arrow("Previous photo"));
+
+    await waitFor(() => expect(author()).toBe("afternoon 2"));
+  });
+
+  test("an own photo whose file has gone is passed over", async () => {
+    await renderInApp(<Background />, {
+      storedLocally: {
+        ...cachedFeed,
+        ...shownAt("afternoon 2", before(2000)),
+        [`history/${ownPhotoKey("gone")}`]: {
+          schema: 1,
+          data: {
+            photo: { from: "own", fileId: "gone" },
+            shownAt: before(1000),
+          },
+        },
+      },
+    });
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+
+    await user().click(arrow("Previous photo"));
+
+    await waitFor(() => expect(author()).toBe("afternoon 2"));
+    expect(isOff("Previous photo")).toBe("true");
+  });
+
+  test("a picture of the package comes back with its credit and its file", async () => {
+    const matterhorn = bundled.evening.find(
+      ({ picture }) => picture === "matterhorn",
+    )!;
+    await renderInApp(<Background />, {
+      storedLocally: {
+        ...cachedFeed,
+        [`history/${photoKey(matterhorn.source)}`]: {
+          schema: 1,
+          data: {
+            photo: { from: "package", picture: "matterhorn" },
+            shownAt: before(1000),
+          },
+        },
+      },
+    });
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+
+    await user().click(arrow("Previous photo"));
+
+    await waitFor(() => expect(shownPicture()).toBe("matterhorn"));
+    expect(author()).toBe(matterhorn.author.name);
+  });
+
+  test("of two quick forwards, the second stays and the first lets its picture go", async () => {
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    const { photos, storedLocally } = await prepare(
+      "queued 1",
+      "queued 2",
+      "queued 3",
+    );
+    const slow = "blob:kept-queued-2.jpg";
+    held.set(slow, () => {});
+    const { storage } = await renderInApp(<Background />, {
+      photos,
+      storedLocally,
+    });
+    await waitFor(() => expect(author()).toBe("queued 1"));
+
+    await user().click(arrow("Next photo"));
+    await waitFor(() => expect(drawn).toContain(slow));
+    await user().click(arrow("Next photo"));
+    await waitFor(() => expect(author()).toBe("queued 3"));
+    act(() => held.get(slow)!());
+    await settle();
+
+    expect(author()).toBe("queued 3");
+    expect(revoke).toHaveBeenCalledWith(slow);
+    expect(await historyOf(storage)).toEqual(["queued 3", "queued 1"]);
+  });
+
+  test("in StrictMode a change writes the history once and prepares once", async () => {
+    const storage = createMemoryStorage();
+    const written = vi.spyOn(storage.local, "write");
+    const historyWrites = () =>
+      written.mock.calls.filter(([entries]) =>
+        Object.keys(entries).some((key) => key.startsWith("history/")),
+      ).length;
+    await renderInApp(
+      <StrictMode>
+        <Background />
+      </StrictMode>,
+      { storage, storedLocally: cachedFeed },
+    );
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    await settle();
+
+    const first = photoKey(photo("afternoon 1").source);
+    expect(downloaded).toHaveLength(1);
+    expect(historyWrites()).toBe(1);
+    expect(preparePhotos).toHaveBeenCalledOnce();
+    expect(preparePhotos).toHaveBeenLastCalledWith(
+      expect.objectContaining({ shown: first, history: [first] }),
+    );
+
+    await user().click(arrow("Next photo"));
+    await waitFor(() => expect(author()).toBe("afternoon 2"));
+    await settle();
+
+    const second = photoKey(photo("afternoon 2").source);
+    expect(historyWrites()).toBe(2);
+    expect(preparePhotos).toHaveBeenCalledTimes(2);
+    expect(preparePhotos).toHaveBeenLastCalledWith(
+      expect.objectContaining({ shown: second, history: [second, first] }),
+    );
+  });
+
+  test("a private window leaves the prepared photos alone", async () => {
+    const { photos, storedLocally } = await prepare("queued 1");
+    const { storage } = await renderInApp(<Background />, {
+      photos,
+      storedLocally,
+      isPrivate: true,
+    });
+
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    await settle();
+    expect(Object.keys(await storage.local.list("cache/prepared/"))).toEqual([
+      "cache/prepared/0",
+    ]);
+  });
+});
+
 describe("a picture that does not come", () => {
   test("gives way to the next one, then to the package, and the arrows go on", async () => {
-    pictures = "fail";
-    startAt(0, 3);
     await renderInApp(<Background />, { storedLocally: cachedFeed });
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    pictures = "fail";
+    downloaded.length = 0;
+
+    await user().click(arrow("Next photo"));
+
     await waitFor(() => expect(bundledNow()).toContain(author()));
-    expect(asked.map((url) => url.replace(/.*\//, "")).slice(0, 2)).toEqual([
-      "afternoon-1.jpg",
+    expect(downloaded.map(fileName)).toEqual([
       "afternoon-2.jpg",
+      "afternoon-3.jpg",
     ]);
-    expect(asked).toHaveLength(3);
+    expect(isOff("Next photo")).toBe("false");
+    expect(isBusy()).toBe("false");
 
     pictures = "arrive";
     await user().click(arrow("Next photo"));
-
-    await waitFor(() => expect(author()).toBe("afternoon 3"));
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
   });
 
   test("is never replaced by the photo that is already there", async () => {
     pictures = "fail";
-    startAt(0, 4);
     await renderInApp(<Background />, { storedLocally: cachedFeed });
 
     for (const press of [1, 2, 3, 4]) {
-      await waitFor(() => expect(asked).toHaveLength(3 * press));
-      await waitFor(() => expect(asked.at(-1)).toContain(shownPicture()));
-      const before = shownPicture();
+      await waitFor(() => expect(downloaded).toHaveLength(2 * press));
+      await waitFor(() => expect(bundledNow()).toContain(author()));
+      const shown = shownPicture();
       await user().click(arrow("Next photo"));
-      await waitFor(() => expect(shownPicture()).not.toBe(before));
+      await waitFor(() => expect(shownPicture()).not.toBe(shown));
     }
   });
 
-  test("gets four seconds, and the arrows wait with it", async () => {
-    startAt(0, 3);
+  test("gets four seconds, while the arrows say that they are busy", async () => {
     await renderInApp(<Background />, { storedLocally: cachedFeed });
     await waitFor(() => expect(author()).toBe("afternoon 1"));
-    const isBusy = () => arrow("Next photo").getAttribute("aria-busy");
     expect(isBusy()).toBe("false");
 
     pictures = "hang";
+    downloaded.length = 0;
     await user().click(arrow("Next photo"));
-    expect(isBusy()).toBe("true");
-    await user().click(arrow("Next photo"));
+    await waitFor(() => expect(isBusy()).toBe("true"));
+    expect(isOff("Next photo")).toBe("false");
     await act(() => vi.advanceTimersByTimeAsync(3000));
     // The old one stays until there is a new one.
     expect(author()).toBe("afternoon 1");
-    expect(asked).toHaveLength(2);
+    expect(downloaded).toHaveLength(1);
 
     await act(() => vi.advanceTimersByTimeAsync(6000));
-    expect(asked).toHaveLength(4);
+    expect(downloaded).toHaveLength(2);
     expect(bundledNow()).toContain(author());
     expect(isBusy()).toBe("false");
   });
 });
 
 test("a feed that comes while the tab is open waits for the next tab", async () => {
-  vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => feed }));
+  stubNetwork(async () => ({ ok: true, json: async () => feed }));
   const storage = createMemoryStorage();
   await renderInApp(<Background />, { storage });
   await waitFor(() => expect(bundledNow()).toContain(author()));
@@ -269,7 +689,6 @@ test("a feed that comes while the tab is open waits for the next tab", async () 
 });
 
 test("a photo of nobody in particular has no link to its author", async () => {
-  startAt(0, 1);
   const { url, ...nameless } = photo("Anna").author;
   void url;
   await renderInApp(<Background />, {
@@ -308,43 +727,44 @@ describe("own photos", () => {
         );
       }
     });
-  const open = (stored = ownSource) =>
-    renderInApp(<Background />, { files, stored, storedLocally: cachedFeed });
+  const open = (
+    stored = ownSource,
+    storedLocally: Record<string, unknown> = cachedFeed,
+  ) => renderInApp(<Background />, { files, stored, storedLocally });
   const expectShown = (name: string) =>
     waitFor(() => expect(shownPicture()).toBe(name));
+  /** How many addresses the bytes of the own photo have had. */
+  const addressesOf = (name: string) =>
+    vi
+      .mocked(URL.createObjectURL)
+      .mock.calls.filter(([content]) => (content as File).name === name).length;
 
   beforeEach(() => {
     files = createTestFiles();
-    vi.spyOn(URL, "createObjectURL").mockImplementation(
-      (content) => `blob:${(content as File).name}`,
-    );
   });
 
-  test("have no author to name, and the arrows go through all of them", async () => {
+  test("have no author to name, and suit any time of day", async () => {
     await add("one", "two", "three");
     const { list } = files;
     vi.spyOn(files, "list").mockImplementation(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
       return list();
     });
-    startAt(2, 3);
     await open();
-    await expectShown("blob:three");
+    await expectShown("blob:one");
     screen.getByText("Your photo");
     expect(screen.queryAllByRole("link")).toEqual([]);
     // No landscape on the way to it.
-    expect(asked).toEqual(["blob:three"]);
+    expect(drawn).toEqual(["blob:one"]);
 
     await user().click(arrow("Next photo"));
-    await expectShown("blob:one");
-    // They suit any time of day.
+    await expectShown("blob:two");
     vi.setSystemTime(new Date(2026, 11, 17, 23, 0));
     await user().click(arrow("Next photo"));
-    await expectShown("blob:two");
+    await expectShown("blob:one");
   });
 
   test("leave the page to the landscapes until there is one", async () => {
-    startAt(0, 3);
     await open();
     await waitFor(() => expect(author()).toBe("afternoon 1"));
 
@@ -361,7 +781,6 @@ describe("own photos", () => {
 
   test("come and go with the choice in the settings", async () => {
     await add("one");
-    startAt(0, 3);
     const app = await open({});
     await waitFor(() => expect(author()).toBe("afternoon 1"));
     const choose = (source: "own-photos" | "feed") =>
@@ -370,17 +789,86 @@ describe("own photos", () => {
     await choose("own-photos");
     await expectShown("blob:one");
     await choose("feed");
-    await expectShown("afternoon-1");
+    await expectShown("blob:afternoon-1");
     // The address of a covered photo is gone, so it needs a new one.
-    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    expect(addressesOf("one")).toBe(1);
     await choose("own-photos");
     await expectShown("blob:one");
-    expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
+    expect(addressesOf("one")).toBe(2);
+  });
+
+  test("are shown at once when the user chooses them, recorded and prepared, once also in StrictMode", async () => {
+    await add("one");
+    const storage = createMemoryStorage();
+    const written = vi.spyOn(storage.local, "write");
+    const app = await renderInApp(
+      <StrictMode>
+        <Background />
+      </StrictMode>,
+      { storage, files, storedLocally: cachedFeed },
+    );
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    await settle();
+
+    await act(() => app.settings.save(settings.backgroundSource, "own-photos"));
+    await expectShown("blob:one");
+    await settle();
+
+    expect(addressesOf("one")).toBe(1);
+    expect(await historyOf(storage)).toEqual(["one", "afternoon 1"]);
+    const historyWrites = written.mock.calls.filter(([entries]) =>
+      Object.keys(entries).some((key) => key.startsWith("history/")),
+    );
+    expect(historyWrites).toHaveLength(2);
+    expect(preparePhotos).toHaveBeenCalledTimes(2);
+    expect(preparePhotos).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        shown: ownPhotoKey("one"),
+        choice: expect.objectContaining({
+          source: "own-photos",
+          ownPhotos: ["one"],
+        }),
+      }),
+    );
+  });
+
+  test("wait for a tab that nobody sees to be seen", async () => {
+    await add("one");
+    const visibility = vi.spyOn(document, "visibilityState", "get");
+    visibility.mockReturnValue("hidden");
+    const app = await open({});
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+
+    await act(() => app.settings.save(settings.backgroundSource, "own-photos"));
+    await settle();
+    expect(author()).toBe("afternoon 1");
+    expect(preparePhotos).toHaveBeenCalledOnce();
+
+    visibility.mockReturnValue("visible");
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+
+    await expectShown("blob:one");
+  });
+
+  test("of a single file leave forward off, and back still goes through the history", async () => {
+    await add("one");
+    await open(ownSource, {
+      ...cachedFeed,
+      ...shownAt("afternoon 2", before(1000)),
+    });
+    await expectShown("blob:one");
+    expect(isOff("Next photo")).toBe("true");
+
+    await user().click(arrow("Previous photo"));
+    await waitFor(() => expect(author()).toBe("afternoon 2"));
+    expect(isOff("Next photo")).toBe("false");
+    await user().click(arrow("Next photo"));
+
+    await expectShown("blob:one");
   });
 
   test("do not stay on the page when they are deleted", async () => {
     await add("one", "two");
-    startAt(0, 2);
     await open();
     await expectShown("blob:one");
 
@@ -396,7 +884,6 @@ describe("own photos", () => {
     vi.spyOn(files, "read").mockImplementation(async (fileId) =>
       fileId === "one" ? null : read(fileId),
     );
-    startAt(0, 2);
     await open();
 
     await expectShown("blob:two");
@@ -405,7 +892,6 @@ describe("own photos", () => {
   test("leave the memory when their picture is broken", async () => {
     const revoke = vi.spyOn(URL, "revokeObjectURL");
     await add("broken", "two");
-    startAt(0, 2);
     await open();
 
     await expectShown("blob:two");
@@ -415,7 +901,6 @@ describe("own photos", () => {
   test("leave the memory once another picture covers them", async () => {
     const revoke = vi.spyOn(URL, "revokeObjectURL");
     await add("one", "two");
-    startAt(0, 2);
     await open();
     await expectShown("blob:one");
     await user().click(arrow("Next photo"));
@@ -460,7 +945,7 @@ describe("photos for the tags", () => {
       ok: true,
       json: async () => ({ results: names.map(result) }),
     }));
-    vi.stubGlobal("fetch", request);
+    stubNetwork(request);
     return request;
   };
   const open = (
@@ -473,11 +958,8 @@ describe("photos for the tags", () => {
       ...options,
     });
 
-  afterEach(() => vi.unstubAllGlobals());
-
   test("name the author, the licence, the site and Openverse", async () => {
     answer("anna");
-    startAt(0, 1);
     await open("lake");
     await waitFor(() => expect(author()).toBe("anna"));
 
@@ -497,14 +979,14 @@ describe("photos for the tags", () => {
   test("are asked for once, and are there for the next tab", async () => {
     const request = answer("anna", "boris");
     const storage = createMemoryStorage();
-    startAt(0, 2);
     await open("lake", { storage });
     await waitFor(() => expect(author()).toBe("anna"));
     await user().click(arrow("Next photo"));
     await waitFor(() => expect(author()).toBe("boris"));
+    await settle();
 
     cleanup();
-    asked.length = 0;
+    drawn.length = 0;
     const { read } = storage.local;
     vi.spyOn(storage.local, "read").mockImplementation(async (keys) => {
       if (keys.includes("cache/openverse")) {
@@ -517,23 +999,23 @@ describe("photos for the tags", () => {
 
     expect(request).toHaveBeenCalledOnce();
     // No landscape on the way to it.
-    expect(asked).toEqual([result("anna").url]);
+    expect(drawn).toEqual([result("anna").url]);
   });
 
   test("are asked for once, also when the page stops waiting", async () => {
-    const answer = Promise.withResolvers<Response>();
+    const answered = Promise.withResolvers<Response>();
     // Like fetch, it gives up when its signal says so.
     const request = vi.fn(
-      (address: string, init?: RequestInit) =>
+      (url: string, init?: RequestInit) =>
         new Promise<Response>((resolve, reject) => {
-          void address;
+          void url;
           init?.signal?.addEventListener("abort", () =>
             reject(init.signal!.reason as Error),
           );
-          void answer.promise.then(resolve);
+          void answered.promise.then(resolve);
         }),
     );
-    vi.stubGlobal("fetch", request);
+    stubNetwork(request);
     const app = await open("lake");
     await waitFor(() => expect(request).toHaveBeenCalledOnce());
     const choose = (source: "openverse" | "feed") =>
@@ -542,15 +1024,14 @@ describe("photos for the tags", () => {
     await choose("feed");
     await settle();
     await choose("openverse");
-    answer.resolve(Response.json({ results: [result("anna")] }));
+    answered.resolve(Response.json({ results: [result("anna")] }));
 
     await waitFor(() => expect(author()).toBe("anna"));
     expect(request).toHaveBeenCalledOnce();
   });
 
-  test("change with the tags, and start anywhere again", async () => {
+  test("change with the tags", async () => {
     answer("anna", "boris");
-    startAt(0, 2);
     const app = await open("lake");
     await waitFor(() => expect(author()).toBe("anna"));
     await user().click(arrow("Next photo"));
@@ -564,10 +1045,9 @@ describe("photos for the tags", () => {
 
   test("leave out a picture that is smaller than promised", async () => {
     answer("preview", "anna");
-    startAt(0, 2);
     await open("lake");
     await waitFor(() => expect(author()).toBe("anna"));
-    expect(asked).toContain(result("preview").url);
+    expect(drawn).toContain(result("preview").url);
   });
 
   test.each([
@@ -575,7 +1055,6 @@ describe("photos for the tags", () => {
     { reason: "nothing has been found", tags: "qwertyzxcv", requests: 2 },
   ])("leave landscapes when $reason", async ({ tags, requests }) => {
     const request = answer();
-    startAt(0, 3);
     await open(tags);
 
     await waitFor(() => expect(author()).toBe("afternoon 1"));
@@ -602,7 +1081,6 @@ describe("photos for the tags", () => {
   test("wait for a network before they are asked for", async () => {
     const request = answer("anna");
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    startAt(0, 3);
     const { storage } = await open("lake");
     await waitFor(() => expect(author()).toBe("afternoon 1"));
     await settle();

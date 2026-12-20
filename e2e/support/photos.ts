@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./axe.ts";
-import { shownPicture } from "./background.ts";
+import { credit, shownPicture } from "./background.ts";
 
 const smallPhoto = join(
   import.meta.dirname,
@@ -70,9 +70,11 @@ export async function keepOwnPhotos(page: Page): Promise<void> {
   await openBackgroundSettings(page);
   await page.getByRole("button", { name: "Delete: large.jpg" }).click();
   await expect.poll(() => shownSize(page)).toMatch(/^1920 x/);
+  await expect(page.getByText("Your photo")).toBeVisible();
   await page.getByRole("button", { name: "Delete: matterhorn.webp" }).click();
   await expect(page.getByText(/There are no photos yet/)).toBeVisible();
-  await expect.poll(() => shownPicture(page)).not.toMatch(/^blob:/);
+  // A landscape again, whose picture may come as bytes as well.
+  await expect(credit(page)).toBeVisible();
 }
 
 /** Openverse refuses: the address has made all the searches it may. */

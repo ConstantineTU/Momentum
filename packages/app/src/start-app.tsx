@@ -42,6 +42,7 @@ export async function startApp(
     createFileStore({ channel, isPrivate }),
     channel,
     createPhotoCache(),
+    isPrivate,
   );
   // A storage that cannot be read leaves the defaults, not an empty page.
   await Promise.all(

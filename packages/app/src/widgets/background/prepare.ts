@@ -15,7 +15,7 @@ import {
   type TimeOfDay,
   timeOfDay,
 } from "@momentum/core";
-import { chooseForWindow } from "./find-photo.ts";
+import { chooseForWindow, readableHost } from "./find-photo.ts";
 import { loadImage } from "./image-loader.ts";
 
 /**
@@ -25,8 +25,6 @@ import { loadImage } from "./image-loader.ts";
 const downloadTimeLimit = 2 * 60_000;
 /** A tab may have stored the bytes and not yet written their slot. */
 const claimTime = 10 * 60_000;
-/** The only site that lets the page read its pictures. */
-const readableHost = "thumb.wikimedia.org";
 
 type Choice = Omit<PoolChoice, "feed">;
 type WebPhoto = Extract<PoolPhoto, { readonly from: "web" }>;

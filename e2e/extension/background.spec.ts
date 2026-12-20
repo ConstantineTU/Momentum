@@ -3,6 +3,7 @@ import feed from "../fixtures/feed/feed.json" with { type: "json" };
 import {
   credit,
   expectPhotoOfThePackage,
+  goBackToTheFirstTab,
   goOnToTheFeed,
   shownPicture,
   surfacesOver,
@@ -14,10 +15,25 @@ test("the next tab has a photo of the feed", async ({ page }) => {
   await goOnToTheFeed(page);
 });
 
+test("back in another tab brings the photo of the first one", async ({
+  context,
+  page,
+}) => {
+  // Two pages at once are slow to draw without a graphics card.
+  test.slow();
+  await goBackToTheFirstTab(page, async () => {
+    const secondTab = await context.newPage();
+    await secondTab.goto(extensionUrl);
+    return secondTab;
+  });
+});
+
 test("a photo of the package stands in for pictures that do not come", async ({
   context,
   page,
 }) => {
+  // The photos prepared in the afternoon are not for the morning.
+  await context.clock.setFixedTime(new Date(2026, 11, 17, 13, 0));
   await goOnToTheFeed(page);
   const asked: string[] = [];
   await context.route("https://thumb.wikimedia.org/**", (route) => {
@@ -33,7 +49,8 @@ test("a photo of the package stands in for pictures that do not come", async ({
   await nextTab.goto(extensionUrl);
 
   await expectPhotoOfThePackage(nextTab);
-  expect(new Set(asked).size).toBe(2);
+  // Two photos had their chance. The tab may already be preparing the next.
+  expect(new Set(asked).size).toBeGreaterThanOrEqual(2);
   const before = await shownPicture(nextTab);
   await nextTab.getByRole("button", { name: "Next photo" }).click();
   await expect.poll(() => shownPicture(nextTab)).not.toBe(before);
@@ -62,10 +79,17 @@ async function storeLongTexts(page: Page) {
   );
   const store = (area: "local" | "sync", entries: object) =>
     page.evaluate(`chrome.storage.${area}.set(${JSON.stringify(entries)})`);
-  // The page stores the feed as well, once and soon after it opens.
+  // The page stores the feed as well, once and soon after it opens, and then
+  // prepares photos of it, which the next page would show first.
+  const slots = JSON.stringify(
+    [0, 1, 2].map((slot) => `cache/prepared/${slot}`),
+  );
   await expect
-    .poll(() => page.evaluate(`chrome.storage.local.get("cache/feed")`))
-    .not.toEqual({});
+    .poll(() =>
+      page.evaluate(`chrome.storage.local.get(${slots}).then(Object.keys)`),
+    )
+    .toHaveLength(3);
+  await page.evaluate(`chrome.storage.local.remove(${slots})`);
   await store("sync", { "settings/name": { schema: 1, data: widestName } });
   await store("local", {
     "cache/feed": {

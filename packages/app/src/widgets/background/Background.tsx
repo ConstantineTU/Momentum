@@ -7,20 +7,35 @@ import { Attribution } from "./Attribution.tsx";
 import { useBackground } from "./use-background.ts";
 
 const arrows = [
-  { name: "previous", step: -1, icon: ChevronLeftIcon, side: "roomy:left-4" },
-  { name: "next", step: 1, icon: ChevronRightIcon, side: "roomy:right-4" },
+  {
+    name: "previous",
+    way: "back",
+    icon: ChevronLeftIcon,
+    side: "roomy:left-4",
+  },
+  {
+    name: "next",
+    way: "forward",
+    icon: ChevronRightIcon,
+    side: "roomy:right-4",
+  },
 ] as const;
 
 /** The photo behind the page, its credit and the arrows to other photos. */
 export function Background() {
   const [translate] = useTranslation();
-  const { shown, loading, turn } = useBackground();
+  const background = useBackground();
+  const { shown, loading } = background;
+  const isOpen = {
+    back: background.canGoBack,
+    forward: background.canGoForward,
+  };
 
   return (
     <>
       {shown && <Picture url={shown.url} />}
       <div className="flex items-center gap-2">
-        {arrows.map(({ name, step, icon: Icon, side }) => (
+        {arrows.map(({ name, way, icon: Icon, side }) => (
           <Button
             key={name}
             variant="scrim"
@@ -29,10 +44,8 @@ export function Background() {
             aria-label={translate(`background.${name}`)}
             aria-busy={loading}
             // Not the disabled attribute, which would take the focus away.
-            aria-disabled={loading}
-            onClick={() => {
-              if (!loading) turn(step);
-            }}
+            aria-disabled={!isOpen[way]}
+            onClick={() => background[way]()}
           >
             <Icon className={retroIcon} />
           </Button>

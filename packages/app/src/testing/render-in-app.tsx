@@ -1,5 +1,6 @@
 import type {
   FileStore,
+  PhotoCache,
   StorageEntries,
   StoragePort,
   TabChannel,
@@ -24,6 +25,8 @@ export async function renderInApp(
     readonly storedLocally?: StorageEntries;
     readonly shell?: Partial<ShellCapabilities>;
     readonly files?: FileStore;
+    readonly photos?: PhotoCache;
+    readonly isPrivate?: boolean;
     /** A tab of createTestTabs, to talk to other tabs of the test. */
     readonly channel?: TabChannel;
   } = {},
@@ -37,7 +40,8 @@ export async function renderInApp(
     { linkTarget: "_self", ...options.shell },
     files,
     options.channel ?? createTestTabs()(),
-    createMemoryPhotoCache(),
+    options.photos ?? createMemoryPhotoCache(),
+    options.isPrivate ?? false,
   );
   await platform.settings.load();
   await platform.localData.load();

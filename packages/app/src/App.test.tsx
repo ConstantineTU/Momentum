@@ -34,6 +34,7 @@ const openApp = async (options: {
     createTestFiles(),
     createTestTabs()(),
     createMemoryPhotoCache(),
+    false,
   );
   await platform.settings.load();
   await platform.localData.load();

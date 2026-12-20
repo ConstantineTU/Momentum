@@ -1,4 +1,4 @@
-import { goOnToTheFeed } from "../support/background.ts";
+import { goBackToTheFirstTab, goOnToTheFeed } from "../support/background.ts";
 import { test } from "../support/demo-test.ts";
 import {
   findPhotosByTags,
@@ -8,6 +8,19 @@ import {
 
 test("the next visit has a photo of the feed", async ({ page }) => {
   await goOnToTheFeed(page);
+});
+
+test("back in another tab brings the photo of the first one", async ({
+  context,
+  page,
+}) => {
+  // Two pages at once are slow to draw without a graphics card.
+  test.slow();
+  await goBackToTheFirstTab(page, async () => {
+    const secondTab = await context.newPage();
+    await secondTab.goto("./");
+    return secondTab;
+  });
 });
 
 test("own photos stay in the browser", async ({ page }) => {

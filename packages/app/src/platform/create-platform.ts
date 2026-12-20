@@ -17,6 +17,7 @@ export const createPlatform = (
   files: FileStore,
   channel: TabChannel,
   photos: PhotoCache,
+  isPrivate: boolean,
 ): Platform => ({
   shell,
   settings: createRecordStore({
@@ -32,5 +33,6 @@ export const createPlatform = (
   cache: local,
   files,
   photos,
+  isPrivate,
   channel,
 });

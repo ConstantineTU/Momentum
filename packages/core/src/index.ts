@@ -21,6 +21,13 @@ export {
   slotsToFill,
 } from "./backgrounds/prepared.ts";
 export {
+  type Step,
+  stepsBack,
+  stepsForward,
+  type Stop,
+  type Trail,
+} from "./backgrounds/sequence.ts";
+export {
   type Bookmark,
   bookmarks,
   maxBookmarkTitleLength,

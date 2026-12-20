@@ -19,7 +19,7 @@ export async function expectPhotoOfThePackage(page: Page): Promise<void> {
 
 /**
  * The feed that comes to the first page is for the next one. There, an arrow
- * brings another photo.
+ * brings another photo. Pictures of Wikimedia come as bytes.
  */
 export async function goOnToTheFeed(page: Page): Promise<void> {
   await expectPhotoOfThePackage(page);
@@ -28,15 +28,37 @@ export async function goOnToTheFeed(page: Page): Promise<void> {
   await expect(async () => {
     await page.reload();
     await expect(credit(page)).toBeVisible();
-    expect(await shownPicture(page)).toMatch(/^https:\/\/thumb\.wikimedia\./);
+    expect(await shownPicture(page)).toMatch(/^blob:/);
   }).toPass();
 
   const first = await shownPicture(page);
   await page.getByRole("button", { name: "Next photo" }).click();
-  await expect
-    .poll(() => shownPicture(page))
-    .toMatch(/^https:\/\/thumb\.wikimedia\./);
+  await expect.poll(() => shownPicture(page)).toMatch(/^blob:/);
   await expect.poll(() => shownPicture(page)).not.toBe(first);
+}
+
+/**
+ * The history is shared: another tab shows a photo of its own, and back there
+ * brings the photo of the first tab.
+ */
+export async function goBackToTheFirstTab(
+  first: Page,
+  openTab: () => Promise<Page>,
+): Promise<void> {
+  await expectPhotoOfThePackage(first);
+  const firstPicture = await shownPicture(first);
+  const firstCredit = await credit(first).textContent();
+
+  const second = await openTab();
+  await expect(credit(second)).toBeVisible();
+  await expect.poll(() => shownPicture(second)).not.toBe("");
+  expect(await shownPicture(second)).not.toBe(firstPicture);
+  const back = second.getByRole("button", { name: "Previous photo" });
+  await expect(back).toHaveAttribute("aria-disabled", "false");
+  await back.click();
+
+  await expect.poll(() => shownPicture(second)).toBe(firstPicture);
+  await expect(credit(second)).toHaveText(firstCredit!);
 }
 
 /** What has a surface of its own and covers a part of the element. */
