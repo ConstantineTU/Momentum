@@ -34,6 +34,7 @@ import {
   takeStep,
 } from "./find-photo.ts";
 import { FirstPhotoContext, keepShown } from "./first-photo.ts";
+import { useAutoChange } from "./use-auto-change.ts";
 import { useFoundPhotos } from "./use-found-photos.ts";
 
 /**
@@ -100,7 +101,8 @@ interface Change {
 /**
  * The photo behind the page and the arrows. Back goes through the history of
  * all tabs, forward goes the same way back and then brings a new photo: a
- * prepared one at once, or else one of the set over the network.
+ * prepared one at once, or else one of the set over the network. With auto
+ * change on, the tab goes forward by itself as the arrow does.
  */
 export function useBackground(): {
   /** The photo on the page. It stays until the next one can be drawn. */
@@ -252,6 +254,8 @@ export function useBackground(): {
       showForSet();
     }
   }, [ready, visible, setName, isDeleted, hasOpened]);
+
+  useAutoChange(forward, shown?.key);
 
   return { shown, loading, canGoBack, canGoForward, back, forward };
 }
