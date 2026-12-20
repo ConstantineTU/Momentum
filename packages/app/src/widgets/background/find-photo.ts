@@ -232,17 +232,22 @@ function openPrepared(
   return ready(URL.createObjectURL(picture!));
 }
 
-/** The first prepared photo for the set and the time of day, out of its slot. */
+/**
+ * The first prepared photo for the set and the time of day, other than the one
+ * on the screen, out of its slot.
+ */
 async function takePrepared(
   cache: StorageArea,
   sources: Sources,
   pool: Pool,
   time: TimeOfDay,
+  shown: string | undefined,
 ): Promise<LoadedPhoto | null> {
   const found = await findPrepared(
     { cache, photos: sources.photos, files: sources.files },
     pool,
     time,
+    shown,
   ).catch(() => null);
   if (!found) return null;
   const { entry, picture } = found;
@@ -322,7 +327,7 @@ export async function findNewPhoto(
 ): Promise<LoadedPhoto> {
   const prepared = isPrivate
     ? null
-    : await takePrepared(cache, sources, pool, time);
+    : await takePrepared(cache, sources, pool, time, exclusions.shown);
   return (
     prepared ??
     (await pickAndOpen(choicesOf(pool, time), exclusions, sources, 2)) ??

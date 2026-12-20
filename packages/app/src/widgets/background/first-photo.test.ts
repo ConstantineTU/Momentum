@@ -1,4 +1,9 @@
-import { type FileStore, type PhotoCache, settings } from "@momentum/core";
+import {
+  type FileStore,
+  type PhotoCache,
+  photoKey,
+  settings,
+} from "@momentum/core";
 import { createMemoryStorage } from "@momentum/core/testing";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import bundled from "../../assets/backgrounds/backgrounds.json" with { type: "json" };
@@ -144,6 +149,27 @@ describe("at 18:05", () => {
     expect(shown.credit).toEqual(photo("dunes"));
     expect(isPrepared).toBe(true);
   });
+});
+
+test("a picture of the package passes over those shown lately", async () => {
+  const [newest, older, other] = bundled.evening;
+  const shownLately = Object.fromEntries(
+    [newest!, older!].map(({ source, picture }, index) => [
+      `history/${photoKey(source)}`,
+      {
+        schema: 1,
+        data: {
+          photo: { from: "package", picture },
+          shownAt: Date.now() - (index + 1) * 60_000,
+        },
+      },
+    ]),
+  );
+  const { opening } = await open({ slots: shownLately });
+
+  const { shown } = await opening;
+
+  expect(shown.photo).toEqual({ from: "package", picture: other!.picture });
 });
 
 test("a prepared photo whose bytes have gone leaves its slot, and a picture of the package comes at once", async () => {

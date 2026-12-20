@@ -188,8 +188,9 @@ async function firstPrepared(
   deadline: AbortSignal,
 ): Promise<LoadedPhoto | null> {
   for (const candidate of await candidates) {
-    if (deadline.aborted) return null;
     if (!isUsable(candidate.entry, await pool, time)) continue;
+    // A photo that has had no chance to come stays for the next tab.
+    if (deadline.aborted) return null;
     const url = await openCandidate(cache, candidate, deadline);
     if (url) return loaded(candidate.entry.photo, url);
   }
@@ -313,7 +314,7 @@ export function keepShown(
     feedChecked,
     shown: shown.key,
     history: [shown.key, ...others],
-  });
+  }).catch(() => {});
 }
 
 /**

@@ -447,6 +447,29 @@ test("forward with a prepared photo shows its bytes, and the arrows never wait",
   expect(downloaded).toEqual([]);
 });
 
+test("forward passes over a prepared photo that is on the page already and leaves it for other tabs", async () => {
+  const { photos, storedLocally } = await prepare("queued 1", "queued 2");
+  const { storage } = await renderInApp(<Background />, {
+    photos,
+    storedLocally,
+  });
+  await waitFor(() => expect(author()).toBe("queued 1"));
+  await settle();
+  // Another tab has prepared the photo on this page once more.
+  const slots: Record<string, unknown> = (await prepare("queued 1"))
+    .storedLocally;
+  const again = slots["cache/prepared/0"];
+  await act(() => storage.local.write({ "cache/prepared/0": again }));
+
+  await user().click(arrow("Next photo"));
+
+  await waitFor(() => expect(author()).toBe("queued 2"));
+  expect(await storage.local.list("cache/prepared/")).toHaveProperty(
+    "cache/prepared/0",
+    again,
+  );
+});
+
 test("the pictures below go when the new one covers them", async () => {
   await renderInApp(<Background />, { storedLocally: cachedFeed });
   await waitFor(() => expect(author()).toBe("afternoon 1"));

@@ -69,5 +69,5 @@ export async function startApp(
     </StrictMode>,
   );
   // Once, and not in an effect, which StrictMode would run twice.
-  void keepFirstPhoto(platform, first, feedChecked.promise);
+  void keepFirstPhoto(platform, first, feedChecked.promise).catch(() => {});
 }

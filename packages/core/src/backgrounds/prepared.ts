@@ -121,7 +121,8 @@ export function slotsToFill(
  * The first prepared photo for the set and the time of day, with its bytes,
  * or with null for a picture that comes by its address. A photo whose bytes or
  * file have gone, as when the browser has cleared its cache, is thrown out,
- * so that the queue does not get stuck.
+ * so that the queue does not get stuck. The photo on the screen, which another
+ * tab may have prepared, is passed over and stays for the other tabs.
  */
 export async function findPrepared(
   {
@@ -135,12 +136,14 @@ export async function findPrepared(
   },
   pool: Pick<Pool, "signature" | "set">,
   time: TimeOfDay,
+  shown?: string,
 ): Promise<{
   readonly entry: PreparedPhoto;
   readonly picture: Blob | null;
 } | null> {
   for (const [key, entry] of await readPrepared(cache)) {
     if (!isUsable(entry, pool, time)) continue;
+    if (poolPhotoKey(entry.photo) === shown) continue;
     if ("copy" in entry && !entry.isCached) return { entry, picture: null };
     const picture =
       "copy" in entry
