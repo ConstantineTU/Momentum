@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./axe.ts";
-import { shownPicture } from "./background.ts";
+import { credit, shownPicture } from "./background.ts";
 
 const smallPhoto = join(
   import.meta.dirname,
@@ -63,16 +63,20 @@ export async function keepOwnPhotos(page: Page): Promise<void> {
   await expect(page.getByRole("alert")).toBeEmpty();
   await expectAccessible(page);
 
+  // The large photo is in the history already, so a new tab shows the other.
   await page.reload();
   await expect(page.getByText("Your photo")).toBeVisible();
   expect(await shownPicture(page)).toMatch(/^blob:/);
+  await expect.poll(() => shownSize(page)).toMatch(/^1920 x/);
 
   await openBackgroundSettings(page);
-  await page.getByRole("button", { name: "Delete: large.jpg" }).click();
-  await expect.poll(() => shownSize(page)).toMatch(/^1920 x/);
   await page.getByRole("button", { name: "Delete: matterhorn.webp" }).click();
+  await expect.poll(() => shownSize(page)).toBe("2560 x 1707");
+  await expect(page.getByText("Your photo")).toBeVisible();
+  await page.getByRole("button", { name: "Delete: large.jpg" }).click();
   await expect(page.getByText(/There are no photos yet/)).toBeVisible();
-  await expect.poll(() => shownPicture(page)).not.toMatch(/^blob:/);
+  // A landscape again, whose picture may come as bytes as well.
+  await expect(credit(page)).toBeVisible();
 }
 
 /** Openverse refuses: the address has made all the searches it may. */

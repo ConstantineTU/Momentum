@@ -30,6 +30,9 @@ export const looks = ["new", "clear", "2021"] as const;
 export type Look = (typeof looks)[number];
 const lookSchema = z.enum(looks);
 
+/** Minutes between automatic changes of the photo, or "off". */
+export const autoChangeChoices = ["off", "5", "15", "60"] as const;
+
 export const maxNameLength = 40;
 /** Openverse takes no more. */
 export const maxTagsLength = 200;
@@ -52,6 +55,8 @@ export const settings = {
     z.enum(["feed", "own-photos", "openverse"]),
     "feed",
   ),
+  photoMotion: setting("photo-motion", z.boolean(), true),
+  autoChange: setting("auto-change", z.enum(autoChangeChoices), "off"),
   openverseTags: setting("openverse-tags", z.string().max(maxTagsLength), ""),
   name: setting("name", z.string().max(maxNameLength), ""),
   weatherPlace: setting("weather-place", placeSchema, defaultPlace),

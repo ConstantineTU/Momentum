@@ -23,7 +23,10 @@ test("only the site of a bookmark is asked for its icon", async ({
   const network = await context.newCDPSession(page);
   const asked: string[] = [];
   network.on("Network.requestWillBeSent", ({ request }) => {
-    asked.push(request.url);
+    // The page downloads the next photos of the feed ahead; they are no icons.
+    if (new URL(request.url).hostname !== "thumb.wikimedia.org") {
+      asked.push(request.url);
+    }
   });
   await network.send("Network.enable");
 

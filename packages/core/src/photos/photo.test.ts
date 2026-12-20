@@ -98,6 +98,30 @@ test("a credit that is too long is refused, not cut", () => {
   );
 });
 
+test("a photo may say that it is a painting or of space, and where it is kept", () => {
+  const painting = { ...photo, kind: "painting", institution: "Rijksmuseum" };
+  const space = { ...photo, kind: "space" };
+
+  expect(photoSchema.parse(painting)).toStrictEqual(painting);
+  expect(photoSchema.parse(space)).toStrictEqual(space);
+  expect(photoSchema.safeParse({ ...photo, kind: "sculpture" }).success).toBe(
+    false,
+  );
+});
+
+test("an institution that is too long is refused, like a credit", () => {
+  const keptIn = (length: number) => ({
+    ...photo,
+    kind: "painting",
+    institution: "a".repeat(length),
+  });
+
+  expect(photoSchema.safeParse(keptIn(maxCreditLength)).success).toBe(true);
+  expect(photoSchema.safeParse(keptIn(maxCreditLength + 1)).success).toBe(
+    false,
+  );
+});
+
 test("a credit loses what could turn or hide the text around it", () => {
   const name = "\u202eAnna\u0007 \u2066B.\u2069\u200f\n  Smith\u061c ";
   expect(cleanCredit(name)).toBe("Anna B. Smith");

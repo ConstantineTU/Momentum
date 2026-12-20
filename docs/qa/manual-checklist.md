@@ -46,7 +46,11 @@ A dash means that the feature does not exist there.
 | Open tabs in the morning, by day, in the evening and at night | The landscape fits the time of day                          | [ ]    | [ ]     | [ ]  |
 | Read the text on ten different photos                         | All of it is easy to read                                   | [ ]    | [ ]     | [ ]  |
 | Look at the caption of a photo                                | It names the author and links to the licence and the source | [ ]    | [ ]     | [ ]  |
-| Go offline, open a new tab                                    | A bundled photo appears, with its caption                   | [ ]    | [ ]     | [ ]  |
+| Open a tab, wait a minute, open a second one                  | The second tab has its photo in the first frame             | [ ]    | [ ]     | [ ]  |
+| Then go offline and open a new tab                            | A photo appears at once, with its caption                   | [ ]    | [ ]     | [ ]  |
+| Close a tab, press back in another one                        | The photo of the closed tab comes back                      | [ ]    | [ ]     | [ ]  |
+| Watch a photo for a minute; then turn on reduced motion       | It grows slowly; with less motion it stands still           | [ ]    | [ ]     | [ ]  |
+| Turn on auto change every 5 minutes, keep the tab in front    | The photo changes after 5 minutes, not while hidden         | [ ]    | [ ]     | [ ]  |
 | Add your own photos, restart the browser                      | They are still there, captioned as yours                    | [ ]    | [ ]     | [ ]  |
 | Search for photos by tags                                     | They fit the tags and say that they come from Openverse     | [ ]    | [ ]     | [ ]  |
 | Open a permanently private window, add a photo                | It works until the tab closes, and the page says so         | —      | [ ]     | —    |

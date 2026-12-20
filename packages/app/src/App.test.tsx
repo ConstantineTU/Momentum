@@ -6,6 +6,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { App } from "./App.tsx";
 import english from "./i18n/en.json" with { type: "json" };
 import { createPlatform } from "./platform/create-platform.ts";
+import { createMemoryPhotoCache } from "./platform/memory-photo-cache.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
 import { createTestTabs } from "./testing/test-channel.ts";
 import { createTestFiles } from "./testing/test-files.ts";
@@ -32,6 +33,8 @@ const openApp = async (options: {
     { linkTarget: "_self", ...options.shell },
     createTestFiles(),
     createTestTabs()(),
+    createMemoryPhotoCache(),
+    false,
   );
   await platform.settings.load();
   await platform.localData.load();

@@ -17,7 +17,12 @@
     "feed": "Landscapes",
     "own-photos": "My photos",
     "openverse": "By tags",
-    "aboutFeed": "Every day brings new landscapes from Wikimedia Commons for the morning, the day, the evening and the night."
+    "aboutFeed": "Every day brings new landscapes from Wikimedia Commons for the morning, the day, the evening and the night.",
+    "motion": "Slow photo motion",
+    "motionHint": "The photo drifts slowly. If your system asks to reduce motion, the photo stays still.",
+    "autoChange": "Change the photo automatically",
+    "autoOff": "Off",
+    "autoMinutes": "{{minutes}} min"
   },
   "ownPhotos": {
     "add": "Add photos",
@@ -194,12 +199,15 @@
     "language": "language",
     "look": "look of the page",
     "background-source": "background source",
+    "photo-motion": "photo motion",
+    "auto-change": "automatic photo change",
     "openverse-tags": "photo tags",
     "name": "your name",
     "weather-place": "city for the weather",
     "widgets": "visible widgets",
     "todos": "tasks",
     "bookmarks": "bookmarks",
+    "history": "photo history",
     "player": "music player",
     "demo": "note of the demo"
   },

@@ -1,4 +1,4 @@
-import type { StoredFile } from "@momentum/core";
+import { history, ownPhotoKey, type StoredFile } from "@momentum/core";
 import { ImagePlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,7 @@ import { ignoreSecondClick } from "../../components/ignore-second-click.ts";
 import { formatSize } from "../../i18n/format-size.ts";
 import { useLocale } from "../../i18n/use-locale.ts";
 import { StorageUnavailableNotice } from "../../notices/StorageUnavailableNotice.tsx";
-import { useFiles } from "../../platform/PlatformProvider.tsx";
+import { useFiles, useLocalData } from "../../platform/PlatformProvider.tsx";
 import { maxFileMegabytes } from "../../platform/own-files.ts";
 import { useOwnFiles } from "../../platform/use-own-files.ts";
 import {
@@ -95,7 +95,14 @@ function PhotoList({ photos }: { readonly photos: readonly StoredFile[] }) {
   const [translate] = useTranslation();
   const locale = useLocale();
   const store = useFiles();
+  const localData = useLocalData();
   const total = photos.reduce((sum, photo) => sum + photo.size, 0);
+
+  // A deleted photo has nothing left to show from the history.
+  const deletePhoto = (fileId: string) => {
+    void store.remove(fileId);
+    void localData.removeItems(history, [ownPhotoKey(fileId)]);
+  };
 
   return (
     <div>
@@ -115,7 +122,7 @@ function PhotoList({ photos }: { readonly photos: readonly StoredFile[] }) {
             <DeleteButton
               name={photo.name}
               icon={<Trash2Icon />}
-              onDelete={() => void store.remove(photo.id)}
+              onDelete={() => deletePhoto(photo.id)}
             />
           </li>
         ))}

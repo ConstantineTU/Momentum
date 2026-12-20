@@ -1,4 +1,34 @@
 export {
+  type HistoryEntry,
+  history,
+  type KeptPhoto,
+  recordShown,
+  shownPhotos,
+} from "./backgrounds/history.ts";
+export { pickNewPhoto } from "./backgrounds/pick.ts";
+export {
+  photoPool,
+  type Pool,
+  type PoolChoice,
+  type PoolPhoto,
+  poolPhotoKey,
+} from "./backgrounds/pool.ts";
+export {
+  findPrepared,
+  isUsable,
+  type PreparedPhoto,
+  readPrepared,
+  removePrepared,
+  slotsToFill,
+} from "./backgrounds/prepared.ts";
+export {
+  type Step,
+  stepsBack,
+  stepsForward,
+  type Stop,
+  type Trail,
+} from "./backgrounds/sequence.ts";
+export {
   type Bookmark,
   bookmarks,
   maxBookmarkTitleLength,
@@ -11,6 +41,7 @@ export {
   readFoundPhotos,
   searchPhotos,
 } from "./openverse/openverse.ts";
+export { ownPhotoKey, photoKey } from "./photos/photo-key.ts";
 export type { Photo } from "./photos/photo.ts";
 export {
   type TabChannel,
@@ -24,6 +55,7 @@ export type {
   FileStoreState,
   StoredFile,
 } from "./ports/files.ts";
+export type { PhotoCache } from "./ports/photo-cache.ts";
 export type {
   StorageArea,
   StorageChange,
@@ -36,6 +68,7 @@ export { localRecords } from "./storage/local-records.ts";
 export { formatPlayTime, playerRecords } from "./player/player.ts";
 export { demoNoteClosed } from "./demo/demo-note.ts";
 export {
+  autoChangeChoices,
   type Locale,
   localeSchema,
   type Look,

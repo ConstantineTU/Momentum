@@ -12,6 +12,33 @@
    attribute, so these classes win over those of the new look. */
 @custom-variant retro (&:is([data-look="2021"] *));
 
+/* The slow drift of a photo: it grows from 100 to 110 percent and moves toward
+   a corner. The zoom leaves 5 percent of the size beyond each edge, so a move
+   of 4 percent, growing in step with the zoom, never shows an edge. */
+@keyframes photo-drift-0 {
+  to {
+    transform: translate(-4%, -4%) scale(1.1);
+  }
+}
+
+@keyframes photo-drift-1 {
+  to {
+    transform: translate(4%, -4%) scale(1.1);
+  }
+}
+
+@keyframes photo-drift-2 {
+  to {
+    transform: translate(-4%, 4%) scale(1.1);
+  }
+}
+
+@keyframes photo-drift-3 {
+  to {
+    transform: translate(4%, 4%) scale(1.1);
+  }
+}
+
 @layer base {
   /* Widgets right on the photo: in the clear look and in that of 2021. */
   [data-look="clear"] body,

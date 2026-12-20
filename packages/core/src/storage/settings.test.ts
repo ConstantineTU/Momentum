@@ -31,3 +31,38 @@ test.each([
     saved ? { [record.key]: { schema: 1, data: text } } : {},
   );
 });
+
+test("the display settings start with the motion on and auto-change off", () => {
+  expect(settings.photoMotion.fallback).toBe(true);
+  expect(settings.autoChange.fallback).toBe("off");
+});
+
+test.each(["off", "5", "15", "60"])(
+  "auto-change %s is saved",
+  async (value) => {
+    const port = createMemoryStorage();
+    const store = createRecordStore({
+      area: port.sync,
+      backup: port.local,
+      records: settingRecords,
+    });
+    await store.load();
+
+    expect(await store.save(settings.autoChange, value)).toBe(true);
+    expect(await port.sync.list("")).toEqual({
+      [settings.autoChange.key]: { schema: 1, data: value },
+    });
+  },
+);
+
+test("auto-change takes none of the other intervals", async () => {
+  const port = createMemoryStorage();
+  const store = createRecordStore({
+    area: port.sync,
+    backup: port.local,
+    records: settingRecords,
+  });
+  await store.load();
+
+  expect(await store.save(settings.autoChange, "10")).toBe(false);
+});
