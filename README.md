@@ -11,7 +11,7 @@ A new-tab dashboard for Chrome and Firefox: the time, a greeting, a quote, the w
 - A quote in English or Russian, typed out letter by letter.
 - The weather for a place you pick, from Open-Meteo.
 - Tasks, and bookmarks that show the icon of their site.
-- A landscape behind it all: a daily feed from Wikimedia Commons, your own photos, or photos that Openverse finds by your tags.
+- A landscape behind it all: a daily feed from Wikimedia Commons, your own photos, or photos that Openverse finds by your tags. A new tab opens with its photo at once, even offline; the photo moves slowly, can change by itself, and the arrows go back to photos seen in other tabs.
 - A music player with three free piano recordings and the music you add from your computer.
 - Settings for the language, for each widget and for the look: the new one, a clear one with the widgets right on the photo, or that of 2021 in Oswald.
 - Open tabs keep each other up to date, only one of them plays music, and everything works from the keyboard.
@@ -74,13 +74,13 @@ The core knows nothing of React, the DOM or the browser, so its tests run in Nod
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `geocoding-api.open-meteo.com`, `api.open-meteo.com` | the name of the city you type, or the coordinates of the place you picked, and the language | while you search for a city, and every 30 minutes while the weather is shown |
 | `api.openverse.org`                                  | your tags                                                                                   | when you change them, unless the daily limit is used up; kept for a day      |
-| the servers of photos found by Openverse             | a request for the photo                                                                     | when such a photo is shown                                                   |
+| the servers of photos found by Openverse             | a request for the photo                                                                     | when such a photo is shown, or ahead, as one of the next photos              |
 | `constantinetu.github.io`                            | a request for the feed                                                                      | at most every 6 hours                                                        |
-| `thumb.wikimedia.org`                                | a request for a photo of the feed                                                           | when the photo is shown                                                      |
+| `thumb.wikimedia.org`                                | a request for a photo of the feed                                                           | when the photo is shown, or ahead, as one of the next photos                 |
 | the sites of your bookmarks                          | a request for `/favicon.ico`, which the browser may send with that site's cookies           | when the bookmarks are shown                                                 |
 | the sync server of your browser                      | your settings, your name and the place of the weather                                       | when they change, if you sync the browser                                    |
 
-Firefox adds an ID of the installation to the `Origin` header of every request that an extension page makes to another site, so Open-Meteo, Openverse and GitHub Pages see an ID that does not change. An extension cannot change this ([bug 1405971](https://bugzilla.mozilla.org/show_bug.cgi?id=1405971)). Tasks, bookmarks, photos and music stay in your browser.
+Firefox adds an ID of the installation to the `Origin` header of every request that an extension page makes to another site, so Open-Meteo, Openverse, Wikimedia and GitHub Pages see an ID that does not change. An extension cannot change this ([bug 1405971](https://bugzilla.mozilla.org/show_bug.cgi?id=1405971)). Tasks, bookmarks, photos and music stay in your browser.
 
 ## Thanks
 
