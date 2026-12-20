@@ -59,7 +59,14 @@ export async function answerExternalRequests(
     /^https:\/\/api\.openverse\.org\/v1\/images\/\?q=mountains\+lake&/,
     (route) => route.fulfill({ json: mountainLakes }),
   );
-  await context.route(/^https:\/\/(?:thumb\.wikimedia|pd\.w)\.org\//, (route) =>
+  // Wikimedia lets any page read its pictures, which the app downloads ahead.
+  await context.route(/^https:\/\/thumb\.wikimedia\.org\//, (route) =>
+    route.fulfill({
+      path: picture,
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+  await context.route(/^https:\/\/pd\.w\.org\//, (route) =>
     route.fulfill({ path: picture }),
   );
 }

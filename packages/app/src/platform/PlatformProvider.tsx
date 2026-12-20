@@ -2,6 +2,7 @@ import {
   collectionItems,
   type FileStore,
   type FileStoreState,
+  type PhotoCache,
   type RecordCollection,
   recordValue,
   type RecordStore,
@@ -27,6 +28,8 @@ export interface Platform {
   readonly cache: StorageArea;
   /** The photos that the user has added. */
   readonly files: FileStore;
+  /** Pictures downloaded ahead, for the next tabs. */
+  readonly photos: PhotoCache;
   /** Reaches the other open tabs of the app. */
   readonly channel: TabChannel;
 }
@@ -58,6 +61,8 @@ export const useLocalData = (): RecordStore => usePlatform().localData;
 export const useCache = (): StorageArea => usePlatform().cache;
 
 export const useFiles = (): FileStore => usePlatform().files;
+
+export const usePhotoCache = (): PhotoCache => usePlatform().photos;
 
 export const useTabChannel = (): TabChannel => usePlatform().channel;
 

@@ -55,7 +55,7 @@ const bundledPhotos = (time: TimeOfDay): readonly Photo[] =>
     ],
   }));
 
-const chooseForWindow = (photo: Photo) =>
+export const chooseForWindow = (photo: Photo) =>
   chooseImage(photo, {
     width: window.innerWidth,
     height: window.innerHeight,

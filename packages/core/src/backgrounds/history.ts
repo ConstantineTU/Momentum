@@ -13,7 +13,7 @@ const historySize = 100;
  * app finds the picture and its credit in the package again. A photo of the
  * user is kept by its file.
  */
-const keptPhotoSchema = z.discriminatedUnion("from", [
+export const keptPhotoSchema = z.discriminatedUnion("from", [
   z.object({
     /** From the feed or from Openverse. */
     from: z.literal("web"),

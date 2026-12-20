@@ -9,6 +9,7 @@ import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { AppProviders } from "../AppProviders.tsx";
 import { createPlatform } from "../platform/create-platform.ts";
+import { createMemoryPhotoCache } from "../platform/memory-photo-cache.ts";
 import type { ShellCapabilities } from "../platform/shell-capabilities.ts";
 import { createTestTabs } from "./test-channel.ts";
 import { createTestFiles } from "./test-files.ts";
@@ -36,6 +37,7 @@ export async function renderInApp(
     { linkTarget: "_self", ...options.shell },
     files,
     options.channel ?? createTestTabs()(),
+    createMemoryPhotoCache(),
   );
   await platform.settings.load();
   await platform.localData.load();

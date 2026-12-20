@@ -2,6 +2,7 @@ import {
   createRecordStore,
   type FileStore,
   localRecords,
+  type PhotoCache,
   type TabChannel,
   settingRecords,
   type StoragePort,
@@ -15,6 +16,7 @@ export const createPlatform = (
   shell: ShellCapabilities,
   files: FileStore,
   channel: TabChannel,
+  photos: PhotoCache,
 ): Platform => ({
   shell,
   settings: createRecordStore({
@@ -29,5 +31,6 @@ export const createPlatform = (
   }),
   cache: local,
   files,
+  photos,
   channel,
 });

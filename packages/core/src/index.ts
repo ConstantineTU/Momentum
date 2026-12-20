@@ -5,6 +5,21 @@ export {
   recordShown,
   shownPhotos,
 } from "./backgrounds/history.ts";
+export { pickNewPhoto } from "./backgrounds/pick.ts";
+export {
+  photoPool,
+  type Pool,
+  type PoolChoice,
+  type PoolPhoto,
+  poolPhotoKey,
+} from "./backgrounds/pool.ts";
+export {
+  findPrepared,
+  type PreparedPhoto,
+  readPrepared,
+  removePrepared,
+  slotsToFill,
+} from "./backgrounds/prepared.ts";
 export {
   type Bookmark,
   bookmarks,
@@ -32,6 +47,7 @@ export type {
   FileStoreState,
   StoredFile,
 } from "./ports/files.ts";
+export type { PhotoCache } from "./ports/photo-cache.ts";
 export type {
   StorageArea,
   StorageChange,

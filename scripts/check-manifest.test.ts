@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { findManifestProblems } from "./check-manifest.mjs";
 
 const policy =
-  "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://api.openverse.org https://constantinetu.github.io";
+  "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://api.openverse.org https://constantinetu.github.io https://thumb.wikimedia.org";
 const chrome = {
   manifest_version: 3,
   name: "__MSG_extensionName__",

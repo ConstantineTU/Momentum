@@ -13,7 +13,7 @@ const chromeManifest = {
   permissions: ["storage", "unlimitedStorage"],
   content_security_policy: {
     extension_pages:
-      "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://api.openverse.org https://constantinetu.github.io",
+      "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://api.openverse.org https://constantinetu.github.io https://thumb.wikimedia.org",
   },
   chrome_url_overrides: { newtab: "newtab.html" },
 };

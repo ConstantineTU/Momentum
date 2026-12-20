@@ -5,6 +5,8 @@ const connectHosts = [
   "https://api.open-meteo.com",
   "https://api.openverse.org",
   "https://constantinetu.github.io",
+  // Photos prepared for the next tab are downloaded from here.
+  "https://thumb.wikimedia.org",
 ];
 
 /** The policy of the page in both shells. Only development adds hosts to it. */

@@ -5,6 +5,7 @@ import { App } from "./App.tsx";
 import { createTabChannel } from "./platform/broadcast-channel.ts";
 import { createPlatform } from "./platform/create-platform.ts";
 import { createFileStore } from "./platform/file-store.ts";
+import { createPhotoCache } from "./platform/photo-cache.ts";
 import type { ShellCapabilities } from "./platform/shell-capabilities.ts";
 import { widgets } from "./widgets/registry.ts";
 import { guardPageDrops } from "./platform/page-drop-guard.ts";
@@ -40,6 +41,7 @@ export async function startApp(
     shell,
     createFileStore({ channel, isPrivate }),
     channel,
+    createPhotoCache(),
   );
   // A storage that cannot be read leaves the defaults, not an empty page.
   await Promise.all(
