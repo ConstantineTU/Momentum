@@ -15,7 +15,7 @@ import {
   type TimeOfDay,
   timeOfDay,
 } from "@momentum/core";
-import { chooseForWindow, readableHost } from "./find-photo.ts";
+import { copyForWindow, fetchPicture, readableHost } from "./find-photo.ts";
 import { loadImage } from "./image-loader.ts";
 
 /**
@@ -85,14 +85,6 @@ function choosePhotos(
   }, []);
 }
 
-async function download(url: string): Promise<Blob> {
-  const answer = await fetch(url, {
-    signal: AbortSignal.timeout(downloadTimeLimit),
-  });
-  if (!answer.ok) throw new Error(`${url} answers ${answer.status}.`);
-  return answer.blob();
-}
-
 /**
  * Brings the copy for the screen close: its bytes into the cache of pictures
  * where the site lets the page read them, and elsewhere into the cache of the
@@ -100,14 +92,14 @@ async function download(url: string): Promise<Blob> {
  */
 async function readyCopy(
   photos: PhotoCache,
-  { credit, isFound }: WebPhoto,
+  photo: WebPhoto,
 ): Promise<{ readonly copy: string; readonly isCached: boolean }> {
-  const { url, width } = chooseForWindow(credit);
+  const { url, minWidth } = copyForWindow(photo);
   if (new URL(url).hostname === readableHost) {
-    return { copy: url, isCached: await photos.put(url, await download(url)) };
+    const picture = await fetchPicture(url, downloadTimeLimit);
+    return { copy: url, isCached: await photos.put(url, picture) };
   }
-  // Some sites that Openverse finds promise the original and send a preview.
-  await loadImage(url, downloadTimeLimit, isFound ? Math.min(width, 1920) : 0);
+  await loadImage(url, downloadTimeLimit, minWidth);
   return { copy: url, isCached: false };
 }
 

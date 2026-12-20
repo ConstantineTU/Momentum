@@ -9,6 +9,7 @@ import {
   shownPhotos,
   stepsBack,
   stepsForward,
+  type TimeOfDay,
   timeOfDay,
   type Trail,
 } from "@momentum/core";
@@ -141,8 +142,10 @@ export function useBackground(): {
    */
   const shownFor = useRef<string | null>(null);
 
+  const poolAt = (partOfDay: TimeOfDay) =>
+    photoPool({ ...choice, feed: feed.data ?? null }, partOfDay);
   const time = timeOfDay(new Date());
-  const pool = photoPool({ ...choice, feed: feed.data ?? null }, time);
+  const pool = poolAt(time);
   const setName = `${pool.set} ${pool.signature}`;
   const shownList = shownPhotos(entries, isInPackage);
   const canGoBack =
@@ -192,7 +195,7 @@ export function useBackground(): {
     const now = timeOfDay(new Date());
     const photo = await findNewPhoto(
       { cache, isPrivate, ...sources(onDemand) },
-      photoPool({ ...choice, feed: feed.data ?? null }, now),
+      poolAt(now),
       now,
       { shown: from?.key, history: shownNow().map(({ id: key }) => key) },
     );

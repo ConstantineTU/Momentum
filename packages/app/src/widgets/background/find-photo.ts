@@ -84,7 +84,7 @@ interface Choice<Kept extends KeptPhoto = KeptPhoto> {
  * The pictures of the package for a time of day. The picker takes them for
  * photos of Commons, whose key they share, and the history keeps them by name.
  */
-export const packageChoices = (time: TimeOfDay): Choice<PackagePhoto>[] =>
+const packageChoices = (time: TimeOfDay): Choice<PackagePhoto>[] =>
   credits[time].map((item) => ({
     pick: { from: "web", credit: packageCredit(item), isFound: false },
     photo: { from: "package", picture: item.picture },
@@ -126,12 +126,31 @@ export const loaded = (photo: KeptPhoto, url: string): LoadedPhoto => ({
   url,
 });
 
-export const chooseForWindow = (photo: Photo) =>
-  chooseImage(photo, {
+/**
+ * The copy of a photo for this window, and the least width that it may have:
+ * some sites that Openverse finds promise the original and send a preview.
+ */
+export function copyForWindow({
+  credit,
+  isFound,
+}: {
+  readonly credit: Photo;
+  readonly isFound: boolean;
+}): { readonly url: string; readonly minWidth: number } {
+  const { url, width } = chooseImage(credit, {
     width: window.innerWidth,
     height: window.innerHeight,
     density: window.devicePixelRatio,
   });
+  return { url, minWidth: isFound ? Math.min(width, 1920) : 0 };
+}
+
+/** The bytes of a picture, unless the site refuses or the time is up. */
+export async function fetchPicture(url: string, limit: number): Promise<Blob> {
+  const answer = await fetch(url, { signal: AbortSignal.timeout(limit) });
+  if (!answer.ok) throw new Error(`${url} answers ${answer.status}.`);
+  return answer.blob();
+}
 
 /** Resolves to the address once the picture can be drawn at once. */
 async function ready(url: string, minWidth = 0): Promise<string> {
@@ -152,9 +171,8 @@ async function ready(url: string, minWidth = 0): Promise<string> {
  */
 async function download(url: string, minWidth: number): Promise<string> {
   if (new URL(url).hostname !== readableHost) return ready(url, minWidth);
-  const answer = await fetch(url, { signal: AbortSignal.timeout(timeLimit) });
-  if (!answer.ok) throw new Error(`${url} answers ${answer.status}.`);
-  return ready(URL.createObjectURL(await answer.blob()), minWidth);
+  const picture = await fetchPicture(url, timeLimit);
+  return ready(URL.createObjectURL(picture), minWidth);
 }
 
 /**
@@ -167,10 +185,7 @@ async function open(
 ): Promise<string> {
   switch (photo.from) {
     case "web": {
-      const { url, width } = chooseForWindow(photo.credit);
-      // Some sites that Openverse finds promise the original and send a
-      // preview.
-      const minWidth = photo.isFound ? Math.min(width, 1920) : 0;
+      const { url, minWidth } = copyForWindow(photo);
       const kept = await photos.get(url);
       if (kept) return ready(URL.createObjectURL(kept), minWidth);
       onDemand();
@@ -259,17 +274,25 @@ async function pickAndOpen(
   return pickAndOpen(others, exclusions, sources, tries - 1);
 }
 
+/** A picture of the package for the time of day, other than those to avoid. */
+export function pickPackagePhoto(
+  time: TimeOfDay,
+  exclusions: Omit<Parameters<typeof pickNewPhoto>[1], "prepared">,
+): PackagePhoto {
+  const choices = packageChoices(time);
+  const picked = pickNewPhoto(
+    choices.map(({ pick }) => pick),
+    { ...exclusions, prepared: [] },
+  );
+  return choices.find(({ pick }) => pick === picked)!.photo;
+}
+
 /** A picture of the package other than the one on the screen, which always comes. */
 async function packagePhoto(
   time: TimeOfDay,
   shown: string | undefined,
 ): Promise<LoadedPhoto> {
-  const choices = packageChoices(time);
-  const picked = pickNewPhoto(
-    choices.map(({ pick }) => pick),
-    { shown, prepared: [], history: [] },
-  );
-  const { photo } = choices.find(({ pick }) => pick === picked)!;
+  const photo = pickPackagePhoto(time, { shown, history: [] });
   const url = packageUrl(photo);
   await loadImage(url, timeLimit).catch(() => {});
   return loaded(photo, url);

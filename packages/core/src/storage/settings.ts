@@ -32,7 +32,6 @@ const lookSchema = z.enum(looks);
 
 /** Minutes between automatic changes of the photo, or "off". */
 export const autoChangeChoices = ["off", "5", "15", "60"] as const;
-export type AutoChange = (typeof autoChangeChoices)[number];
 
 export const maxNameLength = 40;
 /** Openverse takes no more. */

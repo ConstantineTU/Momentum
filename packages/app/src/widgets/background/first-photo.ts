@@ -26,8 +26,8 @@ import {
   isInPackage,
   loaded,
   type LoadedPhoto,
-  packageChoices,
   packageUrl,
+  pickPackagePhoto,
   type ShownPhoto,
 } from "./find-photo.ts";
 import { loadImage } from "./image-loader.ts";
@@ -226,12 +226,10 @@ async function ownPhoto(
 
 /** A picture of the package for the time of day, other than those shown lately. */
 function packagePhoto(time: TimeOfDay, localData: RecordStore): LoadedPhoto {
-  const choices = packageChoices(time);
-  const picked = pickNewPhoto(
-    choices.map(({ pick }) => pick),
-    { shown: undefined, prepared: [], history: shownKeys(localData) },
-  );
-  const { photo } = choices.find(({ pick }) => pick === picked)!;
+  const photo = pickPackagePhoto(time, {
+    shown: undefined,
+    history: shownKeys(localData),
+  });
   return loaded(photo, packageUrl(photo));
 }
 
