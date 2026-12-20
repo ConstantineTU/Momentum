@@ -140,6 +140,26 @@ test("a feed is checked again when it is read", async () => {
   expect((await readCachedFeed(cache))!.photos.night).toEqual([photo("good")]);
 });
 
+test("a kept feed is taken without kinds, as before, and with them", async () => {
+  const feed = feedOf("photographer");
+  const painting = {
+    ...photo("painter"),
+    kind: "painting",
+    institution: "Rijksmuseum",
+  };
+  const withKinds = {
+    ...feed,
+    photos: { ...feed.photos, night: [painting, photo("photographer")] },
+  };
+
+  expect(await readCachedFeed(await cacheWith(hoursAgo(1), feed))).toEqual(
+    feed,
+  );
+  expect(
+    await readCachedFeed(await cacheWith(hoursAgo(1), withKinds)),
+  ).toStrictEqual(withKinds);
+});
+
 test("a feed from another address is not this one", async () => {
   const { local } = createMemoryStorage();
   await local.write({

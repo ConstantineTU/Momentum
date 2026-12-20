@@ -35,6 +35,184 @@ exports[`demo/note-closed keeps its stored format > schema 1 1`] = `
 }
 `;
 
+exports[`history/ keeps its stored format > schema 1 1`] = `
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "photo": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "credit": {
+              "additionalProperties": false,
+              "properties": {
+                "author": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "maxLength": 100,
+                      "minLength": 1,
+                      "type": "string",
+                    },
+                    "url": {
+                      "format": "uri",
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "name",
+                  ],
+                  "type": "object",
+                },
+                "height": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer",
+                },
+                "images": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "url": {
+                        "format": "uri",
+                        "type": "string",
+                      },
+                      "width": {
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "width",
+                      "url",
+                    ],
+                    "type": "object",
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                },
+                "institution": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string",
+                },
+                "kind": {
+                  "enum": [
+                    "painting",
+                    "space",
+                  ],
+                  "type": "string",
+                },
+                "license": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "minLength": 1,
+                      "type": "string",
+                    },
+                    "url": {
+                      "format": "uri",
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "name",
+                    "url",
+                  ],
+                  "type": "object",
+                },
+                "source": {
+                  "format": "uri",
+                  "type": "string",
+                },
+                "width": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer",
+                },
+              },
+              "required": [
+                "author",
+                "license",
+                "source",
+                "width",
+                "height",
+                "images",
+              ],
+              "type": "object",
+            },
+            "from": {
+              "const": "web",
+              "type": "string",
+            },
+            "isFound": {
+              "type": "boolean",
+            },
+          },
+          "required": [
+            "from",
+            "credit",
+            "isFound",
+          ],
+          "type": "object",
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "const": "package",
+              "type": "string",
+            },
+            "picture": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string",
+            },
+          },
+          "required": [
+            "from",
+            "picture",
+          ],
+          "type": "object",
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "fileId": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string",
+            },
+            "from": {
+              "const": "own",
+              "type": "string",
+            },
+          },
+          "required": [
+            "from",
+            "fileId",
+          ],
+          "type": "object",
+        },
+      ],
+    },
+    "shownAt": {
+      "maximum": 9007199254740991,
+      "minimum": -9007199254740991,
+      "type": "integer",
+    },
+  },
+  "required": [
+    "photo",
+    "shownAt",
+  ],
+  "type": "object",
+}
+`;
+
 exports[`player/position keeps its stored format > schema 1 1`] = `
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",

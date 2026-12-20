@@ -1,4 +1,10 @@
-import { settings } from "@momentum/core";
+import {
+  collectionItems,
+  createRecordStore,
+  history,
+  localRecords,
+  settings,
+} from "@momentum/core";
 import { createMemoryStorage } from "@momentum/core/testing";
 import {
   act,
@@ -149,6 +155,55 @@ test("a photo deleted in one tab is gone in all of them", async () => {
   );
   await screen.findByText(english.ownPhotos.none);
   expect(await files.list()).toEqual([]);
+});
+
+test("a deleted photo leaves the history too, in every tab", async () => {
+  const files = createTestFiles();
+  await files.add(
+    {
+      id: "lake",
+      kind: "photo",
+      name: "lake.jpg",
+      size: 1000,
+      createdAt: 1,
+      preview: "data:,160x120",
+    },
+    photoFile("lake.jpg"),
+  );
+  const storage = createMemoryStorage();
+  const shown = (photo: object, shownAt: number) => ({
+    schema: 1,
+    data: { photo, shownAt },
+  });
+  await storage.local.write({
+    "history/own-lake": shown({ from: "own", fileId: "lake" }, 2),
+    "history/0123456789abcdef": shown(
+      { from: "package", picture: "aurora-alaska" },
+      1,
+    ),
+  });
+  await openOwnPhotos({ files, storage });
+  // Another tab on the same storage.
+  const otherTab = createRecordStore({
+    area: storage.local,
+    backup: storage.local,
+    records: localRecords,
+  });
+  await otherTab.load();
+  const keptThere = () => [
+    ...collectionItems(otherTab.getState(), history).keys(),
+  ];
+  expect(keptThere()).toEqual(["own-lake", "0123456789abcdef"]);
+
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Delete: lake.jpg" }),
+  );
+
+  await screen.findByText(english.ownPhotos.none);
+  await waitFor(() => expect(keptThere()).toEqual(["0123456789abcdef"]));
+  expect(Object.keys(await storage.local.list("history/"))).toEqual([
+    "history/0123456789abcdef",
+  ]);
 });
 
 test("a browser that keeps no files says so before any are added", async () => {

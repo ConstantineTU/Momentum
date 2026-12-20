@@ -38,6 +38,26 @@ test("a photo without a licence is left out, and the others stay", () => {
   expect(read!.photos.morning).toHaveLength(2);
 });
 
+test("paintings and space with their institutions come back as they were sent", () => {
+  const richer = withNight(
+    { ...photo("painter"), kind: "painting", institution: "Rijksmuseum" },
+    { ...photo("NASA"), kind: "space" },
+    photo("photographer"),
+  );
+
+  // The pipeline publishes a feed only when a client reads all of it.
+  expect(readFeed(richer)).toStrictEqual(richer);
+  expect(JSON.parse(JSON.stringify(readFeed(richer)))).toStrictEqual(richer);
+});
+
+test("a photo of an unknown kind is left out, and the others stay", () => {
+  const read = readFeed(
+    withNight({ ...photo("sculptor"), kind: "sculpture" }, photo("good")),
+  );
+
+  expect(read!.photos.night).toEqual([photo("good")]);
+});
+
 test("what a later version adds does no harm", () => {
   const richer = { ...photo("good"), place: "Chile" };
   expect(readFeed({ ...withNight(richer), season: "winter" })).toEqual(

@@ -20,6 +20,12 @@ export const cleanCredit = (text: string): string =>
 
 const address = (hostname: RegExp) => z.url({ protocol: /^https$/, hostname });
 
+/** A name that stands next to the photo. */
+const creditText = z
+  .string()
+  .transform(cleanCredit)
+  .pipe(z.string().min(1).max(maxCreditLength));
+
 /**
  * A photo of somebody else with all that has to stand next to it. Its links are
  * data from outside, so each of them can lead only where such a link belongs.
@@ -30,13 +36,14 @@ const photoFrom = (hosts: {
   readonly image: RegExp;
 }) =>
   z.object({
+    /** A photo without one is a photo in the proper sense. */
+    kind: z.enum(["painting", "space"]).optional(),
     author: z.object({
-      name: z
-        .string()
-        .transform(cleanCredit)
-        .pipe(z.string().min(1).max(maxCreditLength)),
+      name: creditText,
       url: address(hosts.author).optional(),
     }),
+    /** The museum that keeps a painting, when Commons knows it. */
+    institution: creditText.optional(),
     license: z.object({
       name: z.string().min(1),
       url: address(/^creativecommons\.org$/),

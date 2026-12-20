@@ -1,4 +1,11 @@
 export {
+  type HistoryEntry,
+  history,
+  type KeptPhoto,
+  recordShown,
+  shownPhotos,
+} from "./backgrounds/history.ts";
+export {
   type Bookmark,
   bookmarks,
   maxBookmarkTitleLength,
@@ -11,6 +18,7 @@ export {
   readFoundPhotos,
   searchPhotos,
 } from "./openverse/openverse.ts";
+export { ownPhotoKey, photoKey } from "./photos/photo-key.ts";
 export type { Photo } from "./photos/photo.ts";
 export {
   type TabChannel,
