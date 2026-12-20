@@ -1,4 +1,5 @@
 import {
+  expectPhotoDrift,
   goBackToTheFirstTab,
   goOnToTheFeed,
   openPreparedPhotoOffline,
@@ -9,6 +10,12 @@ import {
   keepOwnPhotos,
   meetTheLimitOfOpenverse,
 } from "../support/photos.ts";
+
+test("the photo drifts slowly, unless the system asks for less motion", async ({
+  page,
+}) => {
+  await expectPhotoDrift(page);
+});
 
 test("the next visit has a photo of the feed", async ({ page }) => {
   await goOnToTheFeed(page);

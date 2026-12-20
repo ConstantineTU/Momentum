@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import feed from "../fixtures/feed/feed.json" with { type: "json" };
 import {
   credit,
+  expectPhotoDrift,
   expectPhotoOfThePackage,
   goBackToTheFirstTab,
   goOnToTheFeed,
@@ -11,6 +12,12 @@ import {
 } from "../support/background.ts";
 import { extensionUrl, test } from "../support/extension-test.ts";
 import { findPhotosByTags, keepOwnPhotos } from "../support/photos.ts";
+
+test("the photo drifts slowly, unless the system asks for less motion", async ({
+  page,
+}) => {
+  await expectPhotoDrift(page);
+});
 
 test("the next tab has a photo of the feed", async ({ page }) => {
   await goOnToTheFeed(page);

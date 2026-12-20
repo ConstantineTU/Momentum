@@ -257,8 +257,13 @@ describe("the photo that a tab opens with", () => {
   });
   /** Whether each picture on the page fades in, the one on top last. */
   const fades = () =>
-    [...document.querySelectorAll("img")].map(({ classList }) =>
-      classList.contains("fade-in-0"),
+    [...document.querySelectorAll("img")].map(({ parentElement }) =>
+      parentElement!.classList.contains("fade-in-0"),
+    );
+  /** The corner each picture drifts to, or nothing when it stands still. */
+  const drifts = () =>
+    [...document.querySelectorAll("img")].map(
+      ({ className }) => /photo-drift-\d/.exec(className)?.[0],
     );
 
   test("is there with the first frame, and stays once the set is known", async () => {
@@ -287,6 +292,56 @@ describe("the photo that a tab opens with", () => {
 
     await waitFor(() => expect(author()).toBe("afternoon 1"));
     expect(fades()).toEqual([false, true]);
+  });
+
+  test("drifts to one of four corners, the same one for the same photo", async () => {
+    await renderInApp(<Background />, {
+      storedLocally: cachedFeed,
+      firstPhoto: firstPhoto(),
+    });
+    // Motion also on the picture that is drawn without fading in.
+    expect(drifts()[0]).toMatch(/^photo-drift-[0-3]$/);
+    expect(document.querySelector("img")!.className).toContain("motion-safe:");
+
+    await user().click(arrow("Next photo"));
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    await user().click(arrow("Next photo"));
+    await waitFor(() => expect(author()).toBe("afternoon 2"));
+    await user().click(arrow("Previous photo"));
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+
+    // Afternoon 1 is on the page twice.
+    const [, firstTime, , secondTime] = drifts();
+    expect(firstTime).toMatch(/^photo-drift-[0-3]$/);
+    expect(secondTime).toBe(firstTime);
+  });
+
+  test("stands still when the setting is off", async () => {
+    await renderInApp(<Background />, {
+      stored: { [settings.photoMotion.key]: { schema: 1, data: false } },
+      storedLocally: cachedFeed,
+      firstPhoto: firstPhoto(),
+    });
+
+    expect(drifts()).toEqual([undefined]);
+  });
+
+  test("removes the picture below once, when the fade of the one above ends", async () => {
+    await renderInApp(<Background />, {
+      storedLocally: cachedFeed,
+      firstPhoto: firstPhoto(),
+    });
+    await user().click(arrow("Next photo"));
+    await waitFor(() => expect(author()).toBe("afternoon 1"));
+    const [below, above] = document.querySelectorAll("img");
+
+    // The end of the drift of the picture above covers nothing.
+    fireEvent.animationEnd(above!);
+    expect(document.querySelectorAll("img")).toHaveLength(2);
+    fireEvent.animationEnd(above!.parentElement!);
+
+    expect(document.querySelectorAll("img")).toHaveLength(1);
+    expect(document.contains(below!)).toBe(false);
   });
 });
 
@@ -412,9 +467,9 @@ test("the pictures below go when the new one covers them", async () => {
   ]);
 
   const [, second, third] = document.querySelectorAll("img");
-  fireEvent.animationEnd(second!);
+  fireEvent.animationEnd(second!.parentElement!);
   expect(pictureNames()).toEqual(["blob:afternoon-2", "blob:afternoon-1"]);
-  fireEvent.animationEnd(third!);
+  fireEvent.animationEnd(third!.parentElement!);
   expect(pictureNames()).toEqual(["blob:afternoon-1"]);
 });
 
@@ -954,7 +1009,9 @@ describe("own photos", () => {
     await expectShown("blob:two");
     expect(revoke).not.toHaveBeenCalled();
 
-    fireEvent.animationEnd([...document.querySelectorAll("img")].at(-1)!);
+    fireEvent.animationEnd(
+      [...document.querySelectorAll("img")].at(-1)!.parentElement!,
+    );
 
     expect(revoke.mock.calls).toEqual([["blob:one"]]);
   });

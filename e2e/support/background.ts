@@ -12,6 +12,26 @@ export const shownPicture = (page: Page) =>
     return picture?.naturalWidth ? picture.src : "";
   });
 
+const pictureTransform = (page: Page) =>
+  page.evaluate(() => getComputedStyle([...document.images].at(-1)!).transform);
+
+/**
+ * The photo drifts slowly, unless the system asks for less motion: then it
+ * stands whole.
+ */
+export async function expectPhotoDrift(page: Page): Promise<void> {
+  await expectPhotoOfThePackage(page);
+  await expect.poll(() => pictureTransform(page)).toBe("none");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  await expect
+    .poll(() => pictureTransform(page), { timeout: 2000 })
+    .not.toBe("none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => pictureTransform(page)).toBe("none");
+}
+
 export async function expectPhotoOfThePackage(page: Page): Promise<void> {
   await expect.poll(() => shownPicture(page)).toMatch(/^(?!https:).+\.webp$/);
   await expect(credit(page)).toBeVisible();

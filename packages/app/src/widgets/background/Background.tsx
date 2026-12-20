@@ -1,9 +1,12 @@
+import { settings } from "@momentum/core";
 import { Button } from "@momentum/ui";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { retroIcon, retroIconButton } from "../../components/retro.ts";
+import { useSetting } from "../../platform/PlatformProvider.tsx";
 import { Attribution } from "./Attribution.tsx";
+import type { ShownPhoto } from "./find-photo.ts";
 import { useBackground } from "./use-background.ts";
 
 const arrows = [
@@ -33,7 +36,7 @@ export function Background() {
 
   return (
     <>
-      {shown && <Picture url={shown.url} />}
+      {shown && <Picture shown={shown} />}
       <div className="flex items-center gap-2">
         {arrows.map(({ name, way, icon: Icon, side }) => (
           <Button
@@ -57,13 +60,36 @@ export function Background() {
 }
 
 /**
- * Fades every new picture in over the ones before, which then go. The first
- * one is there with the page.
+ * The slow drift of a photo, one name for each corner. Whole class names, so
+ * that Tailwind finds them. The keyframes are in the styles of the app.
  */
-function Picture({ url }: { readonly url: string }) {
-  const [layers, setLayers] = useState([{ key: 0, url }]);
+const drifts = [
+  "motion-safe:animate-[photo-drift-0_40s_ease-out_forwards]",
+  "motion-safe:animate-[photo-drift-1_40s_ease-out_forwards]",
+  "motion-safe:animate-[photo-drift-2_40s_ease-out_forwards]",
+  "motion-safe:animate-[photo-drift-3_40s_ease-out_forwards]",
+] as const;
+
+/** The same photo always drifts the same way: a corner from its key. */
+const driftOf = (key: string) =>
+  drifts[
+    [...key].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) %
+      drifts.length
+  ];
+
+/**
+ * Fades every new picture in over the ones before, which then go. The first
+ * one is there with the page. Each picture drifts slowly inside its layer, so
+ * that the end of the drift is not taken for the end of the fade.
+ */
+function Picture({ shown }: { readonly shown: ShownPhoto }) {
+  const { url, key: photoKey } = shown;
+  const hasMotion = useSetting(settings.photoMotion);
+  const [layers, setLayers] = useState([{ key: 0, url, photoKey }]);
   const top = layers.at(-1)!;
-  if (top.url !== url) setLayers([...layers, { key: top.key + 1, url }]);
+  if (top.url !== url) {
+    setLayers([...layers, { key: top.key + 1, url, photoKey }]);
+  }
   const removeBelow = (upper: number) => {
     for (const { key, url: covered } of layers) {
       // Lets go of an own photo. Other addresses do not mind.
@@ -75,13 +101,20 @@ function Picture({ url }: { readonly url: string }) {
   return (
     <div className="fixed inset-0 -z-10">
       {layers.map((layer) => (
-        <img
+        <div
           key={layer.key}
-          src={layer.url}
-          alt=""
-          className={`absolute inset-0 size-full object-cover ${layer.key > 0 ? "animate-in duration-1000 fade-in-0" : ""}`}
-          onAnimationEnd={() => removeBelow(layer.key)}
-        />
+          className={`absolute inset-0 overflow-hidden ${layer.key > 0 ? "animate-in duration-1000 fade-in-0" : ""}`}
+          onAnimationEnd={(event) => {
+            // The drift of the picture inside ends too, and covers nothing.
+            if (event.target === event.currentTarget) removeBelow(layer.key);
+          }}
+        >
+          <img
+            src={layer.url}
+            alt=""
+            className={`size-full object-cover ${hasMotion ? driftOf(layer.photoKey) : ""}`}
+          />
+        </div>
       ))}
     </div>
   );
