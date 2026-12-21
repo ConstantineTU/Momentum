@@ -296,6 +296,7 @@ describe("the photo that a tab opens with", () => {
 
   test("drifts to one of four corners, the same one for the same photo", async () => {
     await renderInApp(<Background />, {
+      stored: { [settings.photoMotion.key]: { schema: 1, data: true } },
       storedLocally: cachedFeed,
       firstPhoto: firstPhoto(),
     });
@@ -316,9 +317,8 @@ describe("the photo that a tab opens with", () => {
     expect(secondTime).toBe(firstTime);
   });
 
-  test("stands still when the setting is off", async () => {
+  test("stands still until the motion is turned on in the settings", async () => {
     await renderInApp(<Background />, {
-      stored: { [settings.photoMotion.key]: { schema: 1, data: false } },
       storedLocally: cachedFeed,
       firstPhoto: firstPhoto(),
     });

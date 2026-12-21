@@ -11,7 +11,7 @@ A new-tab dashboard for Chrome and Firefox: the time, a greeting, a quote, the w
 - A quote in English or Russian, typed out letter by letter.
 - The weather for a place you pick, from Open-Meteo.
 - Tasks, and bookmarks that show the icon of their site.
-- A landscape behind it all: a daily feed from Wikimedia Commons, your own photos, or photos that Openverse finds by your tags. A new tab opens with its photo at once, even offline; the photo moves slowly, can change by itself, and the arrows go back to photos seen in other tabs.
+- A landscape behind it all: a daily feed from Wikimedia Commons, your own photos, or photos that Openverse finds by your tags. A new tab opens with its photo at once, even offline; the photo can change by itself or, once you turn it on, drift slowly, and the arrows go back to photos seen in other tabs.
 - A music player with three free piano recordings and the music you add from your computer.
 - Settings for the language, for each widget and for the look: the new one, a clear one with the widgets right on the photo, or that of 2021 in Oswald.
 - Open tabs keep each other up to date, only one of them plays music, and everything works from the keyboard.

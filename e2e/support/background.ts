@@ -15,15 +15,22 @@ export const shownPicture = (page: Page) =>
 const pictureTransform = (page: Page) =>
   page.evaluate(() => getComputedStyle([...document.images].at(-1)!).transform);
 
+/** Whether the picture on top has an animation of its own. */
+const pictureMoves = (page: Page) =>
+  page.evaluate(() => [...document.images].at(-1)!.getAnimations().length > 0);
+
 /**
- * The photo drifts slowly, unless the system asks for less motion: then it
- * stands whole.
+ * The photo stands whole until the motion is turned on in the settings. Then
+ * it drifts slowly, unless the system asks for less motion.
  */
 export async function expectPhotoDrift(page: Page): Promise<void> {
   await expectPhotoOfThePackage(page);
-  await expect.poll(() => pictureTransform(page)).toBe("none");
-
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(await pictureMoves(page)).toBe(false);
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("tab", { name: "Background" }).click();
+  await page.getByRole("switch", { name: "Slow photo motion (demo)" }).click();
 
   await expect
     .poll(() => pictureTransform(page), { timeout: 2000 })

@@ -13,7 +13,7 @@ import {
 import { extensionUrl, test } from "../support/extension-test.ts";
 import { findPhotosByTags, keepOwnPhotos } from "../support/photos.ts";
 
-test("the photo drifts slowly, unless the system asks for less motion", async ({
+test("the photo stands still until the motion is turned on, and with less motion", async ({
   page,
 }) => {
   await expectPhotoDrift(page);

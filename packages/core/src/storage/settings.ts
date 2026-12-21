@@ -55,7 +55,7 @@ export const settings = {
     z.enum(["feed", "own-photos", "openverse"]),
     "feed",
   ),
-  photoMotion: setting("photo-motion", z.boolean(), true),
+  photoMotion: setting("photo-motion", z.boolean(), false),
   autoChange: setting("auto-change", z.enum(autoChangeChoices), "off"),
   openverseTags: setting("openverse-tags", z.string().max(maxTagsLength), ""),
   name: setting("name", z.string().max(maxNameLength), ""),
