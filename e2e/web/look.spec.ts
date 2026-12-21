@@ -39,6 +39,12 @@ test("the look of 2021 is chosen in the settings and stays", async ({
 });
 
 test("the look of 2021 is accessible and fits the screen", async ({ page }) => {
+  // Firefox reports a font download that a reload cuts off as an error, so
+  // the page reloads once its text is drawn and its fonts are in.
+  await expect(credit(page)).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
   await page.evaluate(() =>
     localStorage.setItem(
       "momentum:v1:sync:settings/look",
