@@ -32,8 +32,8 @@ test.each([
   );
 });
 
-test("the display settings start with the motion on and auto-change off", () => {
-  expect(settings.photoMotion.fallback).toBe(true);
+test("the display settings start with the motion and auto-change off", () => {
+  expect(settings.photoMotion.fallback).toBe(false);
   expect(settings.autoChange.fallback).toBe("off");
 });
 

@@ -363,7 +363,7 @@ describe("display settings", () => {
   const autoChangeKey = settings.autoChange.key;
 
   test.each(["feed", "own-photos", "openverse"] as const)(
-    "the first launch has the motion on and the auto-change off, with %s",
+    "the first launch has the motion and the auto-change off, with %s",
     async (source) => {
       const { storage } = await renderInApp(<ImagesSection />, {
         stored: {
@@ -375,7 +375,7 @@ describe("display settings", () => {
         screen
           .getByRole("switch", { name: english.images.motion })
           .getAttribute("aria-checked"),
-      ).toBe("true");
+      ).toBe("false");
       expect(
         screen.getByRole<HTMLInputElement>("radio", {
           name: english.images.autoOff,
@@ -388,7 +388,7 @@ describe("display settings", () => {
     },
   );
 
-  test("the motion switched off is stored once and shown by another tab", async () => {
+  test("the motion switched on is stored once and shown by another tab", async () => {
     const { storage } = await renderInApp(<ImagesSection />);
 
     await userEvent.click(
@@ -396,7 +396,7 @@ describe("display settings", () => {
     );
 
     expect(await storage.sync.list("")).toEqual({
-      [motionKey]: { schema: 1, data: false },
+      [motionKey]: { schema: 1, data: true },
     });
     cleanup();
     await renderInApp(<ImagesSection />, { storage });
@@ -404,7 +404,7 @@ describe("display settings", () => {
       screen
         .getByRole("switch", { name: english.images.motion })
         .getAttribute("aria-checked"),
-    ).toBe("false");
+    ).toBe("true");
   });
 
   test("15 minutes is stored once and shown by another tab", async () => {
@@ -430,7 +430,7 @@ describe("display settings", () => {
     await userEvent.tab();
     expect(document.activeElement).toBe(motion);
     await userEvent.keyboard(" ");
-    expect(motion.getAttribute("aria-checked")).toBe("false");
+    expect(motion.getAttribute("aria-checked")).toBe("true");
 
     await userEvent.tab();
     expect(document.activeElement).toBe(
